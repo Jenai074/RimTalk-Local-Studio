@@ -159,42 +159,42 @@ def classify_tier(gpu: dict, ram: dict) -> dict:
         warnings.append("未检测到 NVIDIA 显卡，将无法使用内置 CUDA 13 加速引擎。")
     elif vram_gib >= 22.0:
         tier = "ultra_24g"
-        label = "24G+ 旗舰满血档"
-        reason = "显存非常充裕，35B-A3B 高精量化可几乎全驻留显存，同时为环世界留足 4GB+ 显存。"
-        vram_reserve_mib = 3584
-        ram_keep_gib = 6
+        label = "24G+ 旗舰满血档（留 3+8 供游戏）"
+        reason = "显存非常充裕，35B-A3B 高精量化可几乎全驻留显存，同时严格为《环世界》保留 3GB+ 显存与 8GB 内存。"
+        vram_reserve_mib = 3072
+        ram_keep_gib = 8
         context_len = 32768
     elif vram_gib >= 11.0 and ram_gib >= 24.0:
         tier = "high_12g"
-        label = "12G–16G 进阶高速档"
-        reason = "12G+ 显存搭配大内存，可轻松驾驭 Qwen4-35B-A3B，热专家命中率极高，对话秒回。"
+        label = "12G–16G 进阶高速档（留 3+8 供游戏）"
+        reason = "12G+ 显存搭配大内存，可轻松驾驭 Qwen4-35B-A3B，同时为《环世界》保留 3GB 显存 + 8GB 内存，对话秒回不卡游戏。"
         vram_reserve_mib = 3072
-        ram_keep_gib = 6
+        ram_keep_gib = 8
         context_len = 32768
     elif vram_gib >= 7.5 and ram_gib >= 28.0:
         tier = "mid_8g"
-        label = "8G 显存 + 32G 内存甜点档（黄金调优）"
-        reason = "经典游戏本配置！采用 Strata MTP 极速无思考 + 24K 上下文，严格给环世界预留 3GB 显存与 7GB+ 内存，实测稳定 50–60 tok/s。"
+        label = "8G 显存 + 32G 内存甜点档（留 3+8 供游戏）"
+        reason = "经典游戏本配置！采用 Strata MTP 极速无思考 + 24K 上下文，严格为《环世界》保留 3GB 显存 + 8GB 内存，实测稳定 50–60 tok/s。"
         vram_reserve_mib = 2688
-        ram_keep_gib = 7
+        ram_keep_gib = 8
         context_len = 24576
-        if avail_ram < 19.2:
+        if avail_ram < 20.0:
             warnings.append(
-                f"当前可用内存为 {avail_ram} GB（建议 ≥ 19.2 GB 以启用零读盘 Expert Arena），游玩前建议先关掉多余浏览器标签。"
+                f"当前可用内存为 {avail_ram} GB（在保留 8 GB 给游戏后，建议空余 ≥ 20 GB 以启用零读盘 Expert Arena），游玩前建议先关掉多余浏览器标签。"
             )
     elif vram_gib >= 5.5:
         tier = "low_6g"
-        label = "6G–8G 显存 / 16G 内存省资源档"
-        reason = "内存或显存偏紧，强上 35B MoE 容易和环世界抢内存卡顿；推荐 8B 级高性价比模型，响应快且不爆内存。"
-        vram_reserve_mib = 2048
-        ram_keep_gib = 6
+        label = "6G–8G 显存 / 16G 内存省资源档（留 3+8 供游戏）"
+        reason = "内存或显存偏紧，为保证留出 3GB 显存 + 8GB 内存供《环世界》流畅运行，推荐 8B 级高性价比模型，响应快且不爆内存。"
+        vram_reserve_mib = 2560
+        ram_keep_gib = 8
         context_len = 16384
     else:
         tier = "cpu_lite"
-        label = "低显存入门档"
-        reason = "独显显存低于 6GB，推荐 4B 轻量模型，保证环世界帧率不受影响。"
+        label = "低显存入门档（优先保障游戏 8G 内存）"
+        reason = "独显显存低于 6GB，推荐 4B 轻量模型，优先为《环世界》留出 8GB 系统内存。"
         vram_reserve_mib = 1024
-        ram_keep_gib = 6
+        ram_keep_gib = 8
         context_len = 8192
 
     if gpu.get("available") and not gpu.get("cuda13_ready"):

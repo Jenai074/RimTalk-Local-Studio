@@ -209,13 +209,19 @@ function renderState(st) {
   $("mon-gpu-temp").textContent = gpu.available ? `(${gpu.temp_c}°C · 负载 ${gpu.util_pct}%)` : "";
   $("mon-vram-val").textContent = gpu.available ? `${gpu.used_mib} / ${gpu.total_mib} MiB` : "--";
   $("mon-vram-bar").style.width = `${gpu.available ? gpu.percent : 0}%`;
-  $("mon-vram-free").textContent = gpu.available ? `留给环世界空闲显存：${gpu.free_mib} MiB (${gpu.free_gib} GB)` : "无独立显卡显存";
+  $("mon-vram-free").textContent = gpu.available ? `空闲显存：${gpu.free_mib} MiB (${gpu.free_gib} GB)` : "无独立显卡显存";
+  const vramOk = gpu.available && gpu.free_gib >= 3.0;
+  $("mon-vram-quota").textContent = !gpu.available ? "无独显" : (vramOk ? "已达标（≥3G 供游戏）" : "偏低（建议留 ≥3G）");
+  $("mon-vram-quota").className = "chip " + (!gpu.available ? "" : (vramOk ? "chip-ok" : "chip-warn"));
   $("mon-cuda-chip").textContent = gpu.cuda13_ready ? `CUDA ${gpu.cuda_version} 兼容` : `CUDA ${gpu.cuda_version || "无"}`;
   $("mon-cuda-chip").className = "chip " + (gpu.cuda13_ready ? "chip-ok" : "chip-warn");
 
   $("mon-ram-val").textContent = `${ram.used_gib} / ${ram.total_gib} GB`;
   $("mon-ram-bar").style.width = `${ram.percent}%`;
-  $("mon-ram-avail").textContent = `当前可用内存：${ram.avail_gib} GB（≥19.2 GB 自动零读盘）`;
+  $("mon-ram-avail").textContent = `可用内存：${ram.avail_gib} GB`;
+  const ramOk = ram.avail_gib >= 8.0;
+  $("mon-ram-quota").textContent = ramOk ? "已达标（≥8G 供游戏）" : "偏低（建议留 ≥8G）";
+  $("mon-ram-quota").className = "chip " + (ramOk ? "chip-ok" : "chip-warn");
   let aTxt = "Arena：待机", aCls = "chip";
   if (eng.arena_active === true) { aTxt = "Expert Arena 零读盘"; aCls = "chip chip-ok"; }
   else if (eng.arena_active === false) { aTxt = "内存回退模式"; aCls = "chip chip-warn"; }

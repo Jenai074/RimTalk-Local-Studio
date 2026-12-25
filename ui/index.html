@@ -158,7 +158,7 @@
             <div class="card">
               <div class="card-head">
                 <div>
-                  <h2>实时硬件与游戏预留监控</h2>
+                  <h2>实时硬件与游戏预留监控（建议保留 3G 显存 + 8G 内存）</h2>
                   <p class="muted" id="mon-gpu-name">检测显卡中...</p>
                 </div>
                 <button id="btn-refresh-hw" class="btn btn-ghost btn-sm" type="button">
@@ -174,6 +174,7 @@
                 <div class="bar-track"><div class="bar-fill bar-vram" id="mon-vram-bar"></div></div>
                 <div class="meter-sub">
                   <span id="mon-vram-free">留给环世界空闲显存：--</span>
+                  <span id="mon-vram-quota" class="chip">建议 ≥ 3.0 GB</span>
                   <span id="mon-cuda-chip" class="chip">--</span>
                 </div>
               </div>
@@ -186,6 +187,7 @@
                 <div class="bar-track"><div class="bar-fill bar-ram" id="mon-ram-bar"></div></div>
                 <div class="meter-sub">
                   <span id="mon-ram-avail">当前可用内存：--</span>
+                  <span id="mon-ram-quota" class="chip">建议 ≥ 8.0 GB</span>
                   <span id="mon-arena-chip" class="chip">Arena：待机</span>
                 </div>
               </div>

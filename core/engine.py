@@ -208,7 +208,7 @@ class EngineManager:
                 "--port", str(port),
             ]
             cwd = strata["cwd"]
-            ram_keep = str(rec.get("ram_keep_gib", 7))
+            ram_keep = str(rec.get("ram_keep_gib", 8))
             env.update({
                 "STRATA_NO_ACQUIRE": "1",
                 "STRATA_COMPONENTS_DIR": strata["components_dir"],
