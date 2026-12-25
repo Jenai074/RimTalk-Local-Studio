@@ -229,8 +229,18 @@ class EngineManager:
                     self._last_error = msg
                 return False, msg
 
-            ctx_len = str(rec.get("context_len", 16384))
-            ngl = "99" if hw["gpu"].get("available") else "0"
+            ctx_len = str(min(16384, int(rec.get("context_len", 16384))))
+            # 按硬件显存档位自动控制 GPU offload 层数，避免低显存机型爆显存（留 3G 给环世界）
+            vram_gb = hw["gpu"].get("total_gib", 0.0) if hw["gpu"].get("available") else 0.0
+            size_gb = float(target.get("size_gb") or 0.0)
+            if not hw["gpu"].get("available"):
+                ngl = "0"
+            elif size_gb > 0 and (vram_gb - 3.0) < size_gb:
+                # 大模型超出留 3G 后的可用显存时自动只上部分层，其余走内存
+                ratio = max(0.15, min(0.85, (vram_gb - 3.0) / max(1.0, size_gb)))
+                ngl = str(max(8, int(round(36 * ratio))))
+            else:
+                ngl = "99"
             cmd = [
                 llama["exe"],
                 "-m", str(target["path"]),
