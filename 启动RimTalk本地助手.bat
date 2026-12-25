@@ -1,15 +1,27 @@
 @echo off
-chcp 65001 >nul
-title RimTalk 本地 AI 助手
+setlocal EnableExtensions
+title RimTalk Local Studio
 cd /d "%~dp0"
 
 set "PY_EXE="
 
 if exist "%~dp0runtime\python\python.exe" (
     set "PY_EXE=%~dp0runtime\python\python.exe"
-) else if exist "%LOCALAPPDATA%\Strata\components\control\0.1.90\python\python.exe" (
-    set "PY_EXE=%LOCALAPPDATA%\Strata\components\control\0.1.90\python\python.exe"
-) else (
+)
+
+if not defined PY_EXE (
+    if exist "%LOCALAPPDATA%\Strata\components\control" (
+        for /f "delims=" %%D in ('dir /b /ad /o-n "%LOCALAPPDATA%\Strata\components\control" 2^>nul') do (
+            if not defined PY_EXE (
+                if exist "%LOCALAPPDATA%\Strata\components\control\%%D\python\python.exe" (
+                    set "PY_EXE=%LOCALAPPDATA%\Strata\components\control\%%D\python\python.exe"
+                )
+            )
+        )
+    )
+)
+
+if not defined PY_EXE (
     for /f "delims=" %%I in ('where python 2^>nul') do (
         echo %%I | findstr /i "WindowsApps" >nul
         if errorlevel 1 (
@@ -19,16 +31,16 @@ if exist "%~dp0runtime\python\python.exe" (
 )
 
 if not defined PY_EXE (
-    echo [错误] 未检测到可用的 Python 运行环境！
-    echo 请将绿色嵌入式 Python 放入 runtime\python\ 目录，或安装 Python 3.10+。
+    echo [ERROR] Python runtime not found.
+    echo Put embedded Python in runtime\python\ or install Python 3.10+.
     pause
     exit /b 1
 )
 
-echo 正在启动 RimTalk 本地 AI 助手...
+echo [RimTalk Local Studio] Starting with: %PY_EXE%
 "%PY_EXE%" "%~dp0rimtalk_launcher.py" %*
 if errorlevel 1 (
     echo.
-    echo [提示] 启动器异常退出，请查看上方报错信息。
+    echo [ERROR] Launcher exited unexpectedly.
     pause
 )
