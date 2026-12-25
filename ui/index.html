@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RimTalk 本地 AI 助手</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- 左侧导航栏 -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-badge">RT</div>
+        <div>
+          <div class="brand-title">RimTalk 本地助手</div>
+          <div class="brand-sub">RimWorld 专属一体化引擎</div>
+        </div>
+      </div>
+
+      <nav class="nav-list">
+        <button class="nav-item active" data-tab="overview">
+          <span class="nav-dot"></span>总览与启停
+        </button>
+        <button class="nav-item" data-tab="catalog">
+          <span class="nav-dot"></span>引擎与模型
+        </button>
+        <button class="nav-item" data-tab="tuning">
+          <span class="nav-dot"></span>RimTalk 调优
+        </button>
+        <button class="nav-item" data-tab="logs">
+          <span class="nav-dot"></span>对话流与诊断
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="mini-status">
+          <span id="side-engine-dot" class="status-dot dot-off"></span>
+          <span id="side-engine-text">引擎未启动</span>
+        </div>
+        <div class="mini-status">
+          <span id="side-proxy-dot" class="status-dot dot-ok"></span>
+          <span id="side-proxy-text">中转已就绪 :8081</span>
+        </div>
+        <button id="btn-export-diag" class="btn btn-ghost btn-sm full-width">导出诊断报告 (.txt)</button>
+      </div>
+    </aside>
+
+    <!-- 右侧主内容区 -->
+    <main class="main-content">
+      <!-- 顶部全局硬件状态条 -->
+      <header class="topbar">
+        <div class="hw-pills">
+          <div class="pill">
+            <span class="pill-label">显卡</span>
+            <span id="top-gpu-name" class="pill-val">检测中...</span>
+          </div>
+          <div class="pill">
+            <span class="pill-label">显存空闲</span>
+            <span id="top-vram" class="pill-val">--</span>
+          </div>
+          <div class="pill">
+            <span class="pill-label">内存可用</span>
+            <span id="top-ram" class="pill-val">--</span>
+          </div>
+          <div class="pill" id="top-cuda-pill">
+            <span class="pill-label">CUDA 驱动</span>
+            <span id="top-cuda" class="pill-val">--</span>
+          </div>
+        </div>
+        <button id="btn-refresh-hw" class="btn btn-ghost btn-sm">重新体检</button>
+      </header>
+
+      <!-- 硬件警告横幅（按需显示） -->
+      <div id="hw-warning-box" class="alert-banner hidden"></div>
+
+      <!-- Tab 1: 总览与启停 -->
+      <section id="tab-overview" class="tab-panel active">
+        <div class="grid-2">
+          <!-- 左卡：一键引擎控制 -->
+          <div class="card hero-card">
+            <div class="card-head">
+              <div>
+                <h2>本地模型引擎</h2>
+                <p id="engine-subtitle" class="muted">等待启动</p>
+              </div>
+              <span id="engine-badge" class="badge badge-off">未启动</span>
+            </div>
+
+            <div class="kv-grid">
+              <div class="kv-item">
+                <span class="kv-k">当前硬件档位</span>
+                <span id="ov-tier-label" class="kv-v">自动识别中...</span>
+              </div>
+              <div class="kv-item">
+                <span class="kv-k">托管引擎</span>
+                <span id="ov-engine-label" class="kv-v">--</span>
+              </div>
+              <div class="kv-item">
+                <span class="kv-k">当前模型</span>
+                <span id="ov-model-label" class="kv-v">--</span>
+              </div>
+              <div class="kv-item">
+                <span class="kv-k">内存加速 / 热专家</span>
+                <span id="ov-arena-label" class="kv-v">--</span>
+              </div>
+            </div>
+
+            <div class="action-row">
+              <button id="btn-start-engine" class="btn btn-primary btn-lg">启动本地模型</button>
+              <button id="btn-stop-engine" class="btn btn-danger btn-lg" disabled>停止并释放显存</button>
+            </div>
+            <p id="ov-tier-reason" class="hint-text"></p>
+          </div>
+
+          <!-- 右卡：RimTalk 模组接入卡片 -->
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2>RimTalk 模组接入（照抄即用）</h2>
+                <p class="muted">在环世界 RimTalk 设置中选择 OpenAI 兼容模式填入以下三项</p>
+              </div>
+              <span id="proxy-badge" class="badge badge-ok">中转在线</span>
+            </div>
+
+            <div class="copy-list">
+              <div class="copy-row">
+                <span class="copy-label">API 地址 (Base URL)</span>
+                <code id="copy-api-url" class="copy-code">http://127.0.0.1:8081/v1</code>
+                <button class="btn btn-ghost btn-sm" data-copy="copy-api-url">复制</button>
+              </div>
+              <div class="copy-row">
+                <span class="copy-label">模型名称 (Model)</span>
+                <code id="copy-model-name" class="copy-code">rimtalk-local</code>
+                <button class="btn btn-ghost btn-sm" data-copy="copy-model-name">复制</button>
+              </div>
+              <div class="copy-row">
+                <span class="copy-label">API Key（随便填）</span>
+                <code id="copy-api-key" class="copy-code">rimtalk</code>
+                <button class="btn btn-ghost btn-sm" data-copy="copy-api-key">复制</button>
+              </div>
+            </div>
+
+            <div class="test-box">
+              <div class="action-row">
+                <button id="btn-self-test" class="btn btn-accent">发送模拟对话测试</button>
+                <span id="test-status" class="muted">启动模型后点此验证全链路</span>
+              </div>
+              <pre id="test-output" class="code-preview hidden"></pre>
+            </div>
+          </div>
+        </div>
+
+        <!-- 实时统计条 -->
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-num" id="st-total">0</div>
+            <div class="stat-label">累计对话请求</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-num" id="st-avg-ms">--</div>
+            <div class="stat-label">平均总耗时</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-num" id="st-ttft-ms">--</div>
+            <div class="stat-label">平均首字延迟</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-num" id="st-rep-hits">0</div>
+            <div class="stat-label">反重复自动重写</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-num" id="st-jsonl-fix">0</div>
+            <div class="stat-label">JSONL 格式兜底</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-num" id="st-saved-chars">0</div>
+            <div class="stat-label">记忆折叠省字数</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab 2: 引擎与模型（按配置推荐） -->
+      <section id="tab-catalog" class="tab-panel">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>为你的电脑量身推荐的组合</h2>
+              <p class="muted">默认内嵌 CUDA 13 引擎；如果驱动偏老或无独显会自动给出替代方案</p>
+            </div>
+            <div class="inline-controls">
+              <label class="muted">下载镜像：</label>
+              <select id="sel-mirror" class="select-input">
+                <option value="hf-mirror">HF-Mirror（国内高速推荐）</option>
+                <option value="official">HuggingFace 官方源</option>
+              </select>
+              <button id="btn-open-models-dir" class="btn btn-ghost btn-sm">打开 models 目录</button>
+              <button id="btn-open-runtime-dir" class="btn btn-ghost btn-sm">打开 runtime 目录</button>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="rec-box">
+              <div class="rec-tag">推荐推理引擎</div>
+              <h3 id="rec-engine-name">--</h3>
+              <p id="rec-engine-desc" class="muted">--</p>
+              <div class="rec-meta">
+                <span id="rec-engine-status" class="badge badge-off">检测中</span>
+                <a id="rec-engine-link" href="#" target="_blank" class="link-btn">官方发布页 ↗</a>
+              </div>
+            </div>
+
+            <div class="rec-box rec-box-gold">
+              <div class="rec-tag rec-tag-gold">唯一主推量化模型</div>
+              <h3 id="rec-model-name">--</h3>
+              <p id="rec-model-desc" class="muted">--</p>
+              <div id="rec-model-tags" class="tag-list"></div>
+              <div class="rec-meta">
+                <button id="btn-download-rec" class="btn btn-primary btn-sm">一键下载推荐模型</button>
+                <span id="rec-model-status" class="muted"></span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 活动下载进度区 -->
+          <div id="download-list" class="download-list hidden"></div>
+        </div>
+
+        <div class="grid-2">
+          <!-- 本地已就绪模型 -->
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2>本地已就绪模型 / 预设</h2>
+                <p class="muted">点击选中后回到“总览”直接启动</p>
+              </div>
+            </div>
+            <div id="local-models-list" class="item-list"></div>
+          </div>
+
+          <!-- 全部推荐模型库 -->
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2>全档位推荐模型目录</h2>
+                <p class="muted">可根据需要手动下载其他体积量化</p>
+              </div>
+            </div>
+            <div id="all-models-list" class="item-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab 3: RimTalk 调优与火花 -->
+      <section id="tab-tuning" class="tab-panel">
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2>RimTalk 专属增强开关</h2>
+                <p class="muted">修改后立即热生效，无需重启游戏或模型</p>
+              </div>
+              <button id="btn-save-tuning" class="btn btn-primary btn-sm">保存并生效</button>
+            </div>
+
+            <div class="switch-list">
+              <label class="switch-row">
+                <div>
+                  <div class="sw-title">随机话题火花池</div>
+                  <div class="sw-desc">日常闲聊随机注入边缘世界灵感，战斗/袭击时自动避让</div>
+                </div>
+                <input type="checkbox" id="sw-topic-spark" />
+              </label>
+
+              <label class="switch-row">
+                <div>
+                  <div class="sw-title">智能反重复引擎</div>
+                  <div class="sw-desc">检测近期撞车台词与高频开场白，自动追发禁用清单重写</div>
+                </div>
+                <input type="checkbox" id="sw-anti-rep" />
+              </label>
+
+              <label class="switch-row">
+                <div>
+                  <div class="sw-title">严格单行 JSONL 兜底</div>
+                  <div class="sw-desc">自动把多行缩进 JSON / `名字: 台词` 转为 RimTalk 标准格式</div>
+                </div>
+                <input type="checkbox" id="sw-compact-jsonl" />
+              </label>
+
+              <label class="switch-row">
+                <div>
+                  <div class="sw-title">ExpandMemory 流水账折叠</div>
+                  <div class="sw-desc">合并重复搬运/清扫/烹饪记录，保留社交与战斗事件，显著提速</div>
+                </div>
+                <input type="checkbox" id="sw-compress-mem" />
+              </label>
+
+              <label class="switch-row">
+                <div>
+                  <div class="sw-title">心情词条防出戏修正</div>
+                  <div class="sw-desc">柔化“印象深刻的餐厅”等生硬直译，避免殖民者误以为去外面下馆子</div>
+                </div>
+                <input type="checkbox" id="sw-mood-fix" />
+              </label>
+            </div>
+
+            <div class="form-grid">
+              <div class="form-field">
+                <label>思考档位 (reasoning_effort)</label>
+                <select id="in-effort" class="select-input">
+                  <option value="none">关闭思考（推荐，速度最快）</option>
+                  <option value="low">轻度思考 (low)</option>
+                  <option value="medium">中度思考 (medium)</option>
+                </select>
+              </div>
+              <div class="form-field">
+                <label>对话温度 (Temperature)</label>
+                <input type="number" id="in-temp" step="0.05" min="0" max="1.5" class="text-input" />
+              </div>
+              <div class="form-field">
+                <label>存在惩罚 (Presence Penalty)</label>
+                <input type="number" id="in-penalty" step="0.02" min="0" max="1.5" class="text-input" />
+              </div>
+              <div class="form-field">
+                <label>强制覆盖模型名</label>
+                <input type="text" id="in-model-alias" class="text-input" />
+              </div>
+            </div>
+          </div>
+
+          <!-- 右侧：反重复记忆库 & 话题火花 -->
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2>反重复近期台词库 (<span id="rep-mem-count">0</span>)</h2>
+                <p class="muted">近期已说过的台词，用于防止殖民者变成复读机</p>
+              </div>
+              <button id="btn-clear-rep" class="btn btn-ghost btn-sm">清空记忆库</button>
+            </div>
+            <div id="rep-mem-list" class="scroll-list"></div>
+
+            <div class="divider"></div>
+            <div class="card-head">
+              <div>
+                <h2>话题火花池（每行一条）</h2>
+                <p class="muted">你可以自由删改或添加自家殖民地的专属梗</p>
+              </div>
+            </div>
+            <textarea id="txt-sparks" class="textarea-input" rows="7"></textarea>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab 4: 对话流与诊断 -->
+      <section id="tab-logs" class="tab-panel">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>实时 RimTalk 对话遥测流</h2>
+              <p class="muted">显示最近 30 条殖民者对话的耗时、首字延迟与中转补丁</p>
+            </div>
+          </div>
+          <div id="traces-list" class="trace-list"></div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-head"><h2>本地引擎日志</h2></div>
+            <pre id="engine-log-view" class="log-console"></pre>
+          </div>
+          <div class="card">
+            <div class="card-head"><h2>RimTalk 中转日志</h2></div>
+            <pre id="proxy-log-view" class="log-console"></pre>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+  <script src="/app.js"></script>
+</body>
+</html>
