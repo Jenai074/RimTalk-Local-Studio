@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """
-catalog.py —— 按硬件档位推荐的引擎与模型目录、本地模型扫描、以及带断点续传的后台下载器。
+catalog.py —— 按硬件档位推荐的引擎与模型目录（含标准版与可选去审查版）、
+内嵌 CUDA 13 引擎识别、本地模型扫描，以及带断点续传的后台下载器。
 """
 
 import os
@@ -10,19 +11,22 @@ import time
 import urllib.request
 from pathlib import Path
 
-from .config import MODELS_DIR, PROJECT_DIR, RUNTIME_DIR
+from .config import MODELS_DIR, RUNTIME_DIR
 
-# 引擎目录（默认内嵌 CUDA 13，同时提供老驱动 CUDA 12 与纯开源 Vulkan/CPU 备选）
+# 引擎目录（默认内嵌绿色 CUDA 13 + Python 运行环境）
 ENGINE_CATALOG = [
     {
         "id": "strata-cuda13",
-        "name": "Strata 推理引擎（内嵌默认 · CUDA 13）",
+        "name": "Strata 推理引擎（已内置 · CUDA 13）",
         "kind": "strata",
         "cuda_req": 13,
         "bundled_rel": "runtime/strata-cuda13",
-        "desc": "针对 Qwen4 MoE 深度优化，支持 MTP 投机解码与 Expert Arena 零读盘，8G 显存也能跑 50–60 tok/s。",
+        "desc": "已随本整合包完整内嵌（含 Python 运行环境 + Qwen4 极速内核 + 通用内核），解压即用无需安装。",
         "download_url": "https://github.com/strata-ai/strata/releases",
-        "auto_detect_note": "优先使用整合包内置的 runtime/strata-cuda13，若为空则自动检测本机已安装的 Strata。",
+        "install_steps": [
+            "本引擎已内置在 runtime/strata-cuda13 目录，无需手动安装。",
+            "请确认 NVIDIA 显卡驱动支持 CUDA 13（本软件首页会自动体检提示）。",
+        ],
     },
     {
         "id": "llama-cpp-cuda13",
@@ -30,9 +34,13 @@ ENGINE_CATALOG = [
         "kind": "llama_cpp",
         "cuda_req": 13,
         "bundled_rel": "runtime/llama-cuda13",
-        "desc": "全开源通用 GGUF 引擎，适合 4B/8B 轻量模型或直接免打包运行各类 GGUF 权重。",
+        "desc": "开源通用 GGUF 引擎，可直接加载任意 .gguf 文件（适合 4B/8B 轻量模型）。",
         "download_url": "https://github.com/ggml-org/llama.cpp/releases",
-        "auto_detect_note": "放入 runtime/llama-cuda13/llama-server.exe 即可直接托管。",
+        "install_steps": [
+            "点击右侧“官方发布页”下载带 win-cuda-13 字样的 zip 压缩包。",
+            "解压后将其中的 llama-server.exe 与同目录 .dll 放入 runtime/llama-cuda13/ 文件夹。",
+            "回到本页刷新即可自动识别。",
+        ],
     },
     {
         "id": "llama-cpp-cuda12",
@@ -40,9 +48,13 @@ ENGINE_CATALOG = [
         "kind": "llama_cpp",
         "cuda_req": 12,
         "bundled_rel": "runtime/llama-cuda12",
-        "desc": "显卡驱动不支持 CUDA 13 时的零门槛替代引擎，几乎兼容近三年全部 NVIDIA 驱动。",
+        "desc": "当显卡驱动不支持 CUDA 13 且暂不方便更新驱动时的替代方案。",
         "download_url": "https://github.com/ggml-org/llama.cpp/releases",
-        "auto_detect_note": "放入 runtime/llama-cuda12/llama-server.exe 即可自动接管。",
+        "install_steps": [
+            "下载带 win-cuda-12.4 字样的 zip 压缩包。",
+            "解压放入 runtime/llama-cuda12/ 文件夹（需包含 llama-server.exe）。",
+            "回到本页刷新即可自动接管。",
+        ],
     },
     {
         "id": "llama-cpp-vulkan",
@@ -50,17 +62,23 @@ ENGINE_CATALOG = [
         "kind": "llama_cpp",
         "cuda_req": 0,
         "bundled_rel": "runtime/llama-vulkan",
-        "desc": "不依赖 NVIDIA CUDA，支持 AMD 独显与集成显卡加速。",
+        "desc": "不依赖 NVIDIA 显卡，支持 AMD 独显与核显加速。",
         "download_url": "https://github.com/ggml-org/llama.cpp/releases",
-        "auto_detect_note": "放入 runtime/llama-vulkan/llama-server.exe 即可运行。",
+        "install_steps": [
+            "下载带 win-vulkan 字样的 zip 压缩包。",
+            "解压放入 runtime/llama-vulkan/ 文件夹（需包含 llama-server.exe）。",
+            "回到本页刷新即可自动识别。",
+        ],
     },
 ]
 
-# 按硬件档位给出“唯一主推”模型目录（支持 HF-Mirror 国内高速直连与官方源切换）
+# 模型目录：同时提供「标准官方版」与「可选去审查版（角色扮演推荐）」
 MODEL_CATALOG = [
     {
         "id": "qwen4-35b-gsq-q3k",
-        "name": "Qwen4-35B-A3B · GSQ-RCO-Q3_K（黄金平衡主推）",
+        "name": "Qwen4-35B-A3B · GSQ-RCO-Q3_K",
+        "edition": "standard",
+        "edition_label": "标准官方",
         "tiers": ["mid_8g", "high_12g"],
         "recommended_engine": "strata-cuda13",
         "size_gb": 15.5,
@@ -69,13 +87,31 @@ MODEL_CATALOG = [
         "filename": "Qwen4-35B-A3B-GSQ-RCO-Q3_K.gguf",
         "hf_repo": "ISTA-DASLab/Qwen4-35B-A3B-GGUF",
         "hf_file": "Qwen4-35B-A3B-GSQ-RCO-Q3_K.gguf",
-        "tags": ["35B MoE", "99.8%精度", "Strata原生加速", "8G显存+32G内存"],
-        "summary": "15.5GB 体积内综合智商与 JSONL 稳定性最强，配合 Strata 留 3G 显存给环世界，对话又快又有梗。",
+        "tags": ["35B MoE", "标准版", "99.8%精度", "8G显存+32G内存"],
+        "summary": "15.5GB 体积内综合智商与 JSONL 稳定性最强，配合内置 Strata 引擎给环世界留足 3GB 显存。",
+    },
+    {
+        "id": "qwen4-35b-apex-abliterated",
+        "name": "Qwen4-35B-A3B · VAL-APEX-MiniPlus-V3（去审查）",
+        "edition": "uncensored",
+        "edition_label": "可选去审查",
+        "tiers": ["mid_8g", "high_12g", "ultra_24g"],
+        "recommended_engine": "strata-cuda13",
+        "size_gb": 14.4,
+        "vram_min_gb": 8,
+        "ram_min_gb": 32,
+        "filename": "Qwen4-35B-A3B-VAL-APEX-MiniPlus-V3-Abliterated-00001-of-00002.gguf",
+        "hf_repo": "HauhauCS/Qwen4-35B-A3B-Uncensored-HauhauCS-Aggressive",
+        "hf_file": "Qwen4-35B-A3B-Uncensored-HauhauCS-Aggressive-IQ3_M.gguf",
+        "tags": ["35B MoE", "去审查角色扮演", "极速 58 tok/s", "8G显存+32G内存"],
+        "summary": "专为边缘世界殖民地黑话、战斗与自由角色扮演打造，拒绝说教，对话更放得开且速度极快。",
     },
     {
         "id": "qwen4-35b-iq4xs",
-        "name": "Qwen4-35B-A3B · Unsloth UD-IQ4_XS（高精旗舰）",
-        "tiers": ["ultra_24g", "high_12g"],
+        "name": "Qwen4-35B-A3B · Unsloth UD-IQ4_XS",
+        "edition": "standard",
+        "edition_label": "标准官方",
+        "tiers": ["ultra_24g"],
         "recommended_engine": "strata-cuda13",
         "size_gb": 19.1,
         "vram_min_gb": 12,
@@ -83,12 +119,14 @@ MODEL_CATALOG = [
         "filename": "Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf",
         "hf_repo": "unsloth/Qwen4-35B-A3B-GGUF",
         "hf_file": "Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf",
-        "tags": ["35B MoE", "高精度", "12G–24G+显存"],
-        "summary": "Unsloth 动态 4-bit 量化，角色长期人设记忆与复杂剧情理解拉满，适合大显存玩家。",
+        "tags": ["35B MoE", "标准高精度", "12G–24G+显存"],
+        "summary": "动态 4-bit 高精度量化，适合大显存玩家，长期人设记忆与剧情连贯性拉满。",
     },
     {
         "id": "qwen3-8b-q4km",
-        "name": "Qwen3-8B · Q4_K_M（6G显存 / 16G内存主力）",
+        "name": "Qwen3-8B · Q4_K_M",
+        "edition": "standard",
+        "edition_label": "标准官方",
         "tiers": ["low_6g"],
         "recommended_engine": "llama-cpp-cuda13",
         "size_gb": 5.0,
@@ -97,12 +135,30 @@ MODEL_CATALOG = [
         "filename": "Qwen3-8B-Q4_K_M.gguf",
         "hf_repo": "Qwen/Qwen3-8B-GGUF",
         "hf_file": "Qwen3-8B-Q4_K_M.gguf",
-        "tags": ["8B 稠密", "仅 5.0GB", "16G内存无压力"],
-        "summary": "体积小巧、中文对话自然，不会和环世界抢内存，6G–8G 显存 + 16G 内存笔记本的首选。",
+        "tags": ["8B 稠密", "标准版", "仅 5.0GB", "16G内存无压力"],
+        "summary": "6G–8G 显存或 16G 内存笔记本首选，体积小不和环世界抢内存，中文聊天自然。",
+    },
+    {
+        "id": "qwen3-8b-abliterated",
+        "name": "Qwen3-8B · Abliterated Q4_K_M（去审查）",
+        "edition": "uncensored",
+        "edition_label": "可选去审查",
+        "tiers": ["low_6g"],
+        "recommended_engine": "llama-cpp-cuda13",
+        "size_gb": 5.0,
+        "vram_min_gb": 6,
+        "ram_min_gb": 16,
+        "filename": "Qwen3-8B-abliterated-Q4_K_M.gguf",
+        "hf_repo": "mlabonne/Qwen3-8B-abliterated-GGUF",
+        "hf_file": "qwen3-8b-abliterated.Q4_K_M.gguf",
+        "tags": ["8B 稠密", "去审查角色扮演", "仅 5.0GB", "16G内存无压力"],
+        "summary": "轻量级去审查模型，低配电脑也能体验毫无束缚的边缘世界殖民者斗嘴。",
     },
     {
         "id": "qwen3-4b-q4km",
-        "name": "Qwen3-4B · Q4_K_M（核显 / 入门轻量版）",
+        "name": "Qwen3-4B · Q4_K_M",
+        "edition": "standard",
+        "edition_label": "标准官方",
         "tiers": ["cpu_lite"],
         "recommended_engine": "llama-cpp-vulkan",
         "size_gb": 2.5,
@@ -112,7 +168,7 @@ MODEL_CATALOG = [
         "hf_repo": "Qwen/Qwen3-4B-GGUF",
         "hf_file": "Qwen3-4B-Q4_K_M.gguf",
         "tags": ["4B 超轻", "仅 2.5GB", "核显/老机可用"],
-        "summary": "超低硬件门槛，没有高端独显也能流畅体验殖民者日常斗嘴。",
+        "summary": "超低硬件门槛，没有高端独显也能流畅体验殖民者日常聊天。",
     },
 ]
 
@@ -123,24 +179,42 @@ def build_download_url(item: dict, mirror: str = "hf-mirror") -> str:
 
 
 def detect_strata_installation() -> dict:
-    """探测内嵌或本机已安装的 Strata 控制端路径。"""
-    # 1. 优先检查项目内嵌目录 runtime/strata-cuda13
-    embedded = RUNTIME_DIR / "strata-cuda13"
-    if embedded.is_dir():
-        py = embedded / "python" / "python.exe"
-        srv = embedded / "serve" / "server.py"
+    """探测内嵌绿色 Strata CUDA 13 引擎（优先）或本机已安装的 Strata。"""
+    # 1. 优先检查内嵌标准组件目录 runtime/strata-cuda13/control/<ver>/
+    embedded_root = RUNTIME_DIR / "strata-cuda13"
+    ctrl_dir = embedded_root / "control"
+    if ctrl_dir.is_dir():
+        versions = sorted([p for p in ctrl_dir.iterdir() if p.is_dir()], reverse=True)
+        for v in versions:
+            py = v / "python" / "python.exe"
+            srv = v / "serve" / "server.py"
+            if py.is_file() and srv.is_file():
+                return {
+                    "found": True,
+                    "source": "embedded",
+                    "label": f"已内置绿色 Strata {v.name}（CUDA 13 + Python）",
+                    "python": str(py),
+                    "server": str(srv),
+                    "cwd": str(v),
+                    "components_dir": str(embedded_root),
+                }
+
+    # 2. 兼容扁平放法 runtime/strata-cuda13/python/python.exe
+    if embedded_root.is_dir():
+        py = embedded_root / "python" / "python.exe"
+        srv = embedded_root / "serve" / "server.py"
         if py.is_file() and srv.is_file():
             return {
                 "found": True,
                 "source": "embedded",
-                "label": "内置 CUDA 13 引擎",
+                "label": "已内置绿色 Strata（CUDA 13）",
                 "python": str(py),
                 "server": str(srv),
-                "cwd": str(embedded),
-                "components_dir": str(embedded / "components") if (embedded / "components").is_dir() else str(embedded),
+                "cwd": str(embedded_root),
+                "components_dir": str(embedded_root),
             }
 
-    # 2. 自动检测本机 %LOCALAPPDATA%\Strata\components\control\<latest>
+    # 3. 自动回退检测本机 %LOCALAPPDATA%\Strata\components\control\<latest>
     local_app = os.environ.get("LOCALAPPDATA") or ""
     if local_app:
         ctrl_root = Path(local_app) / "Strata" / "components" / "control"
@@ -177,11 +251,11 @@ def detect_llama_cpp_installation() -> dict:
     found_path = shutil.which("llama-server")
     if found_path:
         return {"found": True, "source": "path", "label": "系统 PATH llama-server", "exe": found_path}
-    return {"found": False, "source": "none", "label": "未检测到 llama.cpp"}
+    return {"found": False, "source": "none", "label": "未安装 llama.cpp"}
 
 
 def scan_local_models() -> list:
-    """扫描项目 models/ 下的 .gguf，同时自动识别本机已配置好的 Strata 游戏 NPC 预设（如有）。"""
+    """扫描项目 models/ 下的 .gguf 与 .json 预设，同时自动识别本机已调优好的 Strata 游戏 NPC 预设。"""
     items = []
     MODELS_DIR.mkdir(parents=True, exist_ok=True)
     for p in sorted(MODELS_DIR.glob("*.gguf")):
@@ -199,7 +273,6 @@ def scan_local_models() -> list:
             "badge": "本地 GGUF",
         })
 
-    # 检测项目内或本机已有的 Strata 游戏预设 json
     preset_candidates = list(MODELS_DIR.glob("*.json"))
     known_local_preset = Path(r"E:\Strata\Strata-data\qwen4-apex-npc\strata-qwen4-apex-npc.json")
     if known_local_preset.is_file():
@@ -211,33 +284,39 @@ def scan_local_models() -> list:
         if key in seen:
             continue
         seen.add(key)
+        is_ablit = "apex" in jp.name.lower() or "ablit" in jp.name.lower()
         items.append({
             "id": f"strata_cfg:{jp.name}",
-            "name": f"{jp.stem}（Strata 调优预设）",
+            "name": f"{jp.stem}（{'去审查 · ' if is_ablit else ''}Strata 调优预设）",
             "kind": "strata_config",
             "path": str(jp),
             "size_gb": 14.4 if "apex" in jp.name.lower() else 0.0,
             "engine_hint": "strata",
-            "badge": "Strata 预设",
+            "badge": "Strata 去审查预设" if is_ablit else "Strata 预设",
         })
 
     return items
 
 
 def get_recommended_bundle(tier: str, gpu: dict, mirror: str = "hf-mirror") -> dict:
-    """按硬件档位与 CUDA 驱动上限给出“唯一主推”引擎与模型组合。"""
-    # 选择主推模型
-    model = None
-    for m in MODEL_CATALOG:
-        if tier in m["tiers"]:
-            model = dict(m)
-            break
-    if model is None:
-        model = dict(MODEL_CATALOG[-1])
-    model["download_url"] = build_download_url(model, mirror)
-    model["installed"] = (MODELS_DIR / model["filename"]).is_file()
+    """按硬件档位返回唯一主推模型（标准版 + 可选去审查版）与推荐引擎。"""
+    def _pick(edition: str):
+        for m in MODEL_CATALOG:
+            if m["edition"] == edition and tier in m["tiers"]:
+                return dict(m)
+        for m in MODEL_CATALOG:
+            if m["edition"] == edition:
+                return dict(m)
+        return dict(MODEL_CATALOG[0])
 
-    # 选择主推引擎
+    model_std = _pick("standard")
+    model_std["download_url"] = build_download_url(model_std, mirror)
+    model_std["installed"] = (MODELS_DIR / model_std["filename"]).is_file()
+
+    model_unc = _pick("uncensored")
+    model_unc["download_url"] = build_download_url(model_unc, mirror)
+    model_unc["installed"] = (MODELS_DIR / model_unc["filename"]).is_file()
+
     if not gpu.get("available"):
         eng_id = "llama-cpp-vulkan"
     elif tier in ("mid_8g", "high_12g", "ultra_24g") and gpu.get("cuda13_ready", True):
@@ -255,15 +334,19 @@ def get_recommended_bundle(tier: str, gpu: dict, mirror: str = "hf-mirror") -> d
 
     if engine["kind"] == "strata":
         engine["installed"] = strata_info["found"]
+        engine["embedded"] = strata_info.get("source") == "embedded"
         engine["status_text"] = strata_info["label"]
     else:
         engine["installed"] = llama_info["found"]
+        engine["embedded"] = str(llama_info.get("source", "")).startswith("embedded")
         engine["status_text"] = llama_info["label"]
 
     return {
         "tier": tier,
         "engine": engine,
-        "model": model,
+        "model": model_std,
+        "model_standard": model_std,
+        "model_uncensored": model_unc,
         "strata_detected": strata_info,
         "llama_detected": llama_info,
         "all_models": [
@@ -271,7 +354,7 @@ def get_recommended_bundle(tier: str, gpu: dict, mirror: str = "hf-mirror") -> d
                 m,
                 download_url=build_download_url(m, mirror),
                 installed=(MODELS_DIR / m["filename"]).is_file(),
-                is_recommended=(m["id"] == model["id"]),
+                is_recommended=(m["id"] in (model_std["id"], model_unc["id"])),
             )
             for m in MODEL_CATALOG
         ],

@@ -5,8 +5,20 @@ cd /d "%~dp0"
 
 set "PY_EXE="
 
-if exist "%~dp0runtime\python\python.exe" (
-    set "PY_EXE=%~dp0runtime\python\python.exe"
+if exist "%~dp0runtime\strata-cuda13\control" (
+    for /f "delims=" %%D in ('dir /b /ad /o-n "%~dp0runtime\strata-cuda13\control" 2^>nul') do (
+        if not defined PY_EXE (
+            if exist "%~dp0runtime\strata-cuda13\control\%%D\python\python.exe" (
+                set "PY_EXE=%~dp0runtime\strata-cuda13\control\%%D\python\python.exe"
+            )
+        )
+    )
+)
+
+if not defined PY_EXE (
+    if exist "%~dp0runtime\python\python.exe" (
+        set "PY_EXE=%~dp0runtime\python\python.exe"
+    )
 )
 
 if not defined PY_EXE (
@@ -32,12 +44,11 @@ if not defined PY_EXE (
 
 if not defined PY_EXE (
     echo [ERROR] Python runtime not found.
-    echo Put embedded Python in runtime\python\ or install Python 3.10+.
     pause
     exit /b 1
 )
 
-echo [RimTalk Local Studio] Starting with: %PY_EXE%
+echo [RimTalk Local Studio] Embedded Python: %PY_EXE%
 "%PY_EXE%" "%~dp0rimtalk_launcher.py" %*
 if errorlevel 1 (
     echo.

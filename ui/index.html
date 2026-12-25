@@ -3,321 +3,138 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>RimTalk 本地 AI 控制台</title>
+  <title>RimTalk 本地 AI 助手</title>
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
   <!-- 统一 1.75px 描边 SVG 图标库（零 Emoji） -->
   <svg aria-hidden="true" class="svg-sprite">
     <defs>
-      <symbol id="i-activity" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-        <polyline points="22 12 18 12 15 20 9 4 6 12 2 12"/>
-      </symbol>
-      <symbol id="i-cpu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-        <rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/>
-        <path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"/>
-      </symbol>
-      <symbol id="i-sliders" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-        <line x1="4" y1="6" x2="20" y2="6"/><circle cx="9" cy="6" r="2"/>
-        <line x1="4" y1="12" x2="20" y2="12"/><circle cx="15" cy="12" r="2"/>
-        <line x1="4" y1="18" x2="20" y2="18"/><circle cx="11" cy="18" r="2"/>
-      </symbol>
-      <symbol id="i-flask" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M9 3h6M10 3v6l-5.2 8.7A2 2 0 0 0 6.5 20.5h11a2 2 0 0 0 1.7-2.8L14 9V3"/>
-        <path d="M7.5 15.5h9"/>
-      </symbol>
-      <symbol id="i-terminal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-        <rect x="3" y="4" width="18" height="16" rx="2"/>
-        <polyline points="8 10 11 12.5 8 15"/><line x1="13" y1="15" x2="16.5" y2="15"/>
-      </symbol>
-      <symbol id="i-power" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M12 3v8"/><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/>
-      </symbol>
-      <symbol id="i-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-        <rect x="9" y="9" width="12" height="12" rx="2"/>
-        <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
-      </symbol>
-      <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <polyline points="20 6 9 17 4 12"/>
-      </symbol>
-      <symbol id="i-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-        <circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
-      </symbol>
-      <symbol id="i-refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/>
-      </symbol>
-      <symbol id="i-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-        <polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
-      </symbol>
-      <symbol id="i-folder" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
-      </symbol>
-      <symbol id="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-        <circle cx="12" cy="12" r="4"/>
-        <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>
-      </symbol>
-      <symbol id="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z"/>
-      </symbol>
-      <symbol id="i-play" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-        <polygon points="6 4 20 12 6 20 6 4"/>
-      </symbol>
-      <symbol id="i-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-        <polyline points="3 6 5 6 21 6"/>
-        <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6m3 0V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/>
-      </symbol>
+      <symbol id="i-activity" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 20 9 4 6 12 2 12"/></symbol>
+      <symbol id="i-box" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></symbol>
+      <symbol id="i-flask" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6M10 3v6l-5.2 8.7A2 2 0 0 0 6.5 20.5h11a2 2 0 0 0 1.7-2.8L14 9V3"/><path d="M7.5 15.5h9"/></symbol>
+      <symbol id="i-sliders" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="6" x2="20" y2="6"/><circle cx="9" cy="6" r="2"/><line x1="4" y1="12" x2="20" y2="12"/><circle cx="15" cy="12" r="2"/><line x1="4" y1="18" x2="20" y2="18"/><circle cx="11" cy="18" r="2"/></symbol>
+      <symbol id="i-power" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v8"/><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/></symbol>
+      <symbol id="i-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
+      <symbol id="i-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></symbol>
+      <symbol id="i-folder" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+      <symbol id="i-refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></symbol>
+      <symbol id="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></symbol>
+      <symbol id="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z"/></symbol>
+      <symbol id="i-play" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 4 20 12 6 20 6 4"/></symbol>
+      <symbol id="i-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6m3 0V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/></symbol>
     </defs>
   </svg>
 
   <div class="app-shell">
-    <!-- 顶部轨道通讯信号总线（核心视觉锚点：一眼看清 游戏 -> 中转 -> 引擎 三段链路） -->
-    <header class="patchbay-header">
+    <!-- 顶部极简状态栏：只保留 品牌 + 三段状态灯 + 全局启停 -->
+    <header class="topbar">
       <div class="brand">
-        <div class="brand-mark" aria-hidden="true">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-            <rect x="3" y="3" width="18" height="18" rx="4" stroke="currentColor" stroke-width="1.8"/>
-            <circle cx="8.5" cy="12" r="2.2" fill="var(--accent)"/>
-            <circle cx="15.5" cy="12" r="2.2" fill="var(--ok)"/>
-            <path d="M10.7 12h2.6" stroke="currentColor" stroke-width="1.8"/>
-          </svg>
-        </div>
+        <div class="brand-logo" aria-hidden="true">RT</div>
         <div>
-          <h1 class="brand-title">RimTalk 本地控制台</h1>
-          <div class="brand-sub" id="hdr-tier-sub">正在检测本机硬件配置...</div>
+          <h1 class="brand-title">RimTalk 本地 AI 助手</h1>
+          <div class="brand-sub" id="hdr-summary">正在体检本机硬件...</div>
         </div>
       </div>
 
-      <!-- 实时三段信号路由图 -->
-      <div class="signal-bus" role="region" aria-label="RimTalk 实时信号链路">
-        <div class="bus-node">
-          <span class="dot dot-info"></span>
-          <div class="bus-info">
-            <span class="bus-name">环世界 RimTalk</span>
-            <span class="bus-meta">游戏客户端</span>
-          </div>
-        </div>
-
-        <div class="bus-wire" id="wire-game-proxy"><span class="wire-pulse"></span></div>
-
-        <button type="button" class="bus-node bus-clickable" data-jump="tuning" title="点击进入 RimTalk 中转调优">
-          <span class="dot dot-ok" id="bus-proxy-dot"></span>
-          <div class="bus-info">
-            <span class="bus-name">专属中转</span>
-            <span class="bus-meta" id="bus-proxy-meta">127.0.0.1:8081</span>
-          </div>
-        </button>
-
-        <div class="bus-wire" id="wire-proxy-engine"><span class="wire-pulse"></span></div>
-
-        <button type="button" class="bus-node bus-clickable" data-jump="catalog" title="点击管理本地引擎与模型">
-          <span class="dot dot-off" id="bus-engine-dot"></span>
-          <div class="bus-info">
-            <span class="bus-name">本地引擎</span>
-            <span class="bus-meta" id="bus-engine-meta">未启动 :18500</span>
-          </div>
-        </button>
+      <div class="signal-pill" role="region" aria-label="链路状态">
+        <span class="sig-item"><i class="dot dot-ok" id="sig-proxy-dot"></i>中转 <code id="sig-proxy-port">:8081</code></span>
+        <span class="sig-arrow" id="sig-arrow"></span>
+        <span class="sig-item"><i class="dot dot-off" id="sig-eng-dot"></i><span id="sig-eng-text">引擎未启动</span></span>
       </div>
 
-      <!-- 顶部全局快捷控制 -->
-      <div class="header-actions">
+      <div class="top-actions">
         <button id="btn-hdr-power" class="btn btn-primary" type="button">
           <svg class="ic"><use href="#i-power"/></svg>
-          <span id="hdr-power-text">启动模型</span>
+          <span id="hdr-power-text">启动本地模型</span>
         </button>
-        <button id="btn-theme-toggle" class="btn btn-icon" type="button" title="切换深浅色主题" aria-label="切换深浅色主题">
+        <button id="btn-theme" class="btn btn-icon" type="button" title="切换深浅色主题" aria-label="切换深浅色主题">
           <svg class="ic" id="ic-theme"><use href="#i-sun"/></svg>
-        </button>
-        <button id="btn-export-diag" class="btn btn-ghost btn-sm" type="button" title="导出诊断报告 (.txt)">
-          <svg class="ic"><use href="#i-download"/></svg>
-          <span>诊断包</span>
         </button>
       </div>
     </header>
 
-    <div class="workspace-body">
-      <!-- 左侧导航栏 -->
+    <div class="workspace">
+      <!-- 左侧 4 个清爽大白话导航 -->
       <nav class="sidebar" aria-label="主导航">
-        <button class="nav-item active" data-tab="overview" type="button">
+        <button class="nav-btn active" data-tab="overview" type="button">
           <svg class="ic"><use href="#i-activity"/></svg>
           <span>总览监控</span>
         </button>
-        <button class="nav-item" data-tab="diagnostics" type="button">
+        <button class="nav-btn" data-tab="setup" type="button">
+          <svg class="ic"><use href="#i-box"/></svg>
+          <span>安装模型与引擎</span>
+        </button>
+        <button class="nav-btn" data-tab="diagnostics" type="button">
           <svg class="ic"><use href="#i-flask"/></svg>
           <span>测试诊断</span>
         </button>
-        <button class="nav-item" data-tab="catalog" type="button">
-          <svg class="ic"><use href="#i-cpu"/></svg>
-          <span>引擎与模型</span>
-        </button>
-        <button class="nav-item" data-tab="tuning" type="button">
+        <button class="nav-btn" data-tab="advanced" type="button">
           <svg class="ic"><use href="#i-sliders"/></svg>
-          <span>RimTalk 调优</span>
-        </button>
-        <button class="nav-item" data-tab="logs" type="button">
-          <svg class="ic"><use href="#i-terminal"/></svg>
-          <span>对话流与日志</span>
+          <span>高级与日志</span>
         </button>
 
-        <div class="sidebar-spacer"></div>
-        <div class="sidebar-card">
-          <div class="sc-title">给环世界预留状态</div>
-          <div class="sc-row">
-            <span>空闲显存</span>
-            <strong id="side-vram-free">--</strong>
-          </div>
-          <div class="sc-row">
-            <span>可用内存</span>
-            <strong id="side-ram-avail">--</strong>
-          </div>
-          <div class="sc-row">
-            <span>CUDA 驱动</span>
-            <strong id="side-cuda-ver">--</strong>
-          </div>
-        </div>
+        <div class="nav-spacer"></div>
+        <button id="btn-export-diag" class="btn btn-ghost btn-sm full-width" type="button">
+          <svg class="ic"><use href="#i-download"/></svg>
+          <span>导出诊断报告</span>
+        </button>
       </nav>
 
-      <!-- 右侧主内容区 -->
-      <main class="main-content" id="main-content">
-        <!-- 硬件/驱动警告条（仅在存在问题时展示） -->
-        <div id="hw-warning-box" class="alert-banner hidden" role="alert"></div>
+      <!-- 主内容区（留足呼吸空间） -->
+      <main class="main-area">
+        <div id="hw-warning-box" class="notice-warn hidden" role="alert"></div>
 
-        <!-- ==================== Tab 1: 总览监控 ==================== -->
+        <!-- ==================== 1. 总览监控 ==================== -->
         <section id="tab-overview" class="tab-panel active">
-          <!-- 新手 3 步状态引导条 -->
-          <div class="stepper-bar" aria-label="快速上手步骤">
-            <div class="step-item" id="step-1">
-              <span class="step-num">1</span>
-              <div class="step-body">
-                <div class="step-title">准备模型与引擎</div>
-                <div class="step-sub" id="step-1-sub">正在检测本地模型...</div>
-              </div>
-              <button class="btn btn-ghost btn-sm" data-jump="catalog" type="button">查看</button>
+          <!-- 未准备模型时的醒目引导条 -->
+          <div id="need-model-banner" class="guide-banner hidden">
+            <div>
+              <strong>还差最后一步：尚未检测到本地模型</strong>
+              <p class="muted">本软件已内置绿色 CUDA 13 引擎，只需下载或导入一个推荐模型就能开始游玩。</p>
             </div>
-            <div class="step-sep"></div>
-            <div class="step-item" id="step-2">
-              <span class="step-num">2</span>
-              <div class="step-body">
-                <div class="step-title">启动本地推理引擎</div>
-                <div class="step-sub" id="step-2-sub">等待启动</div>
-              </div>
-              <button class="btn btn-primary btn-sm" id="btn-step-start" type="button">立即启动</button>
-            </div>
-            <div class="step-sep"></div>
-            <div class="step-item" id="step-3">
-              <span class="step-num">3</span>
-              <div class="step-body">
-                <div class="step-title">接入 RimTalk 并测试</div>
-                <div class="step-sub" id="step-3-sub">复制下方地址填入游戏</div>
-              </div>
-              <button class="btn btn-ghost btn-sm" data-jump="diagnostics" type="button">去测速</button>
-            </div>
+            <button class="btn btn-primary" data-jump="setup" type="button">前往安装向导</button>
           </div>
 
-          <!-- 核心监控双栏：左=硬件资源仪表盘+实时波形，右=引擎控制+RimTalk速填 -->
-          <div class="grid-main">
-            <!-- 左：硬件与资源监控仪表盘 -->
-            <div class="panel">
-              <div class="panel-head">
+          <div class="two-col">
+            <!-- 左：启动控制 + RimTalk 接入三项 -->
+            <div class="card">
+              <div class="card-head">
                 <div>
-                  <h2>实时硬件与资源监控</h2>
-                  <p class="muted" id="mon-gpu-name">检测显卡中...</p>
+                  <h2>模型控制与 RimTalk 接入</h2>
+                  <p class="muted" id="ov-engine-msg">准备就绪，点击下方按钮即可启动</p>
                 </div>
-                <button id="btn-refresh-hw" class="btn btn-ghost btn-sm" type="button">
-                  <svg class="ic"><use href="#i-refresh"/></svg>
-                  <span>刷新</span>
+                <span id="ov-engine-badge" class="badge badge-off">未启动</span>
+              </div>
+
+              <div class="summary-pair">
+                <div class="sp-item">
+                  <span class="sp-k">内置引擎</span>
+                  <strong id="ov-engine-name">--</strong>
+                </div>
+                <div class="sp-item">
+                  <span class="sp-k">当前选中模型</span>
+                  <strong id="ov-model-name">--</strong>
+                </div>
+              </div>
+
+              <div class="btn-row">
+                <button id="btn-start-engine" class="btn btn-primary btn-lg" type="button">
+                  <svg class="ic"><use href="#i-play"/></svg>
+                  <span>启动本地模型</span>
                 </button>
+                <button id="btn-stop-engine" class="btn btn-danger btn-lg" type="button" disabled>
+                  <svg class="ic"><use href="#i-power"/></svg>
+                  <span>停止并释放显存</span>
+                </button>
+                <button class="btn btn-ghost" data-jump="setup" type="button">更换模型</button>
               </div>
 
-              <!-- 显存进度条 -->
-              <div class="meter-block">
-                <div class="meter-head">
-                  <span class="meter-label">GPU 显存占用 <span id="mon-gpu-temp" class="chip">--</span></span>
-                  <span class="meter-val" id="mon-vram-text">--</span>
-                </div>
-                <div class="meter-track">
-                  <div class="meter-fill meter-vram" id="mon-vram-bar" style="width:0%"></div>
-                </div>
-                <div class="meter-foot">
-                  <span id="mon-vram-free-hint">留给环世界：--</span>
-                  <span id="mon-cuda-badge" class="chip">--</span>
-                </div>
-              </div>
+              <div class="divider"></div>
 
-              <!-- 内存进度条 -->
-              <div class="meter-block">
-                <div class="meter-head">
-                  <span class="meter-label">系统内存占用</span>
-                  <span class="meter-val" id="mon-ram-text">--</span>
-                </div>
-                <div class="meter-track">
-                  <div class="meter-fill meter-ram" id="mon-ram-bar" style="width:0%"></div>
-                </div>
-                <div class="meter-foot">
-                  <span id="mon-ram-avail-hint">当前可用：--</span>
-                  <span id="mon-arena-hint" class="chip">Arena 状态：待机</span>
-                </div>
-              </div>
-
-              <!-- 原生 SVG 实时双曲线监控图 -->
-              <div class="chart-box">
-                <div class="chart-head">
-                  <span class="chart-title">实时负载走势（最近 60 秒）</span>
-                  <div class="chart-legend">
-                    <span><i class="lg-dot lg-vram"></i>显存 %</span>
-                    <span><i class="lg-dot lg-ram"></i>内存 %</span>
-                  </div>
-                </div>
-                <svg id="live-chart" class="live-chart" viewBox="0 0 420 100" preserveAspectRatio="none" aria-label="显存与内存实时占用折线图">
-                  <line x1="0" y1="25" x2="420" y2="25" class="chart-grid"/>
-                  <line x1="0" y1="50" x2="420" y2="50" class="chart-grid"/>
-                  <line x1="0" y1="75" x2="420" y2="75" class="chart-grid"/>
-                  <polyline id="line-ram" fill="none" stroke="var(--info)" stroke-width="2" points=""/>
-                  <polyline id="line-vram" fill="none" stroke="var(--accent)" stroke-width="2.2" points=""/>
-                </svg>
-              </div>
-            </div>
-
-            <!-- 右：引擎主控 + RimTalk 接入速填卡 -->
-            <div class="stack-col">
-              <div class="panel">
-                <div class="panel-head">
-                  <div>
-                    <h2>本地推理引擎控制</h2>
-                    <p class="muted" id="ov-engine-msg">点击下方按钮一键拉起模型</p>
-                  </div>
-                  <span id="ov-engine-badge" class="badge badge-off">未启动</span>
-                </div>
-
-                <div class="info-strip">
-                  <div><span class="k">识别档位</span><strong id="ov-tier-label">--</strong></div>
-                  <div><span class="k">当前引擎</span><strong id="ov-engine-label">--</strong></div>
-                  <div><span class="k">当前模型</span><strong id="ov-model-label">--</strong></div>
-                  <div><span class="k">热专家 / 运行时长</span><strong id="ov-hot-uptime">--</strong></div>
-                </div>
-
-                <div class="action-row">
-                  <button id="btn-start-engine" class="btn btn-primary" type="button">
-                    <svg class="ic"><use href="#i-play"/></svg>
-                    <span>启动本地模型</span>
-                  </button>
-                  <button id="btn-stop-engine" class="btn btn-danger" type="button" disabled>
-                    <svg class="ic"><use href="#i-power"/></svg>
-                    <span>停止并释放显存</span>
-                  </button>
-                </div>
-              </div>
-
-              <div class="panel">
-                <div class="panel-head">
-                  <div>
-                    <h2>RimTalk 模组接入（OpenAI 兼容模式）</h2>
-                    <p class="muted">将以下三项直接复制到游戏内 RimTalk 设置</p>
-                  </div>
-                  <span id="ov-proxy-badge" class="badge badge-ok">中转在线</span>
-                </div>
-
-                <div class="copy-table">
+              <div>
+                <div class="section-sub">在环世界 RimTalk 设置（OpenAI 兼容模式）中填入以下三项：</div>
+                <div class="copy-stack">
                   <div class="copy-row">
                     <span class="copy-k">API 地址</span>
                     <code id="copy-api-url">http://127.0.0.1:8081/v1</code>
@@ -336,298 +153,339 @@
                 </div>
               </div>
             </div>
-          </div>
 
-          <!-- 底部 6 项实时运营指标 + 最近对话速览 -->
-          <div class="kpi-strip">
-            <div class="kpi-cell"><div class="kpi-val" id="st-total">0</div><div class="kpi-lbl">累计对话</div></div>
-            <div class="kpi-cell"><div class="kpi-val" id="st-avg-ms">--</div><div class="kpi-lbl">平均总耗时</div></div>
-            <div class="kpi-cell"><div class="kpi-val" id="st-ttft-ms">--</div><div class="kpi-lbl">平均首字延迟</div></div>
-            <div class="kpi-cell"><div class="kpi-val" id="st-rep-hits">0</div><div class="kpi-lbl">反重复重写</div></div>
-            <div class="kpi-cell"><div class="kpi-val" id="st-jsonl-fix">0</div><div class="kpi-lbl">JSONL 兜底</div></div>
-            <div class="kpi-cell"><div class="kpi-val" id="st-saved-chars">0</div><div class="kpi-lbl">流水账省字</div></div>
-          </div>
-
-          <div class="panel">
-            <div class="panel-head">
-              <div>
-                <h2>最近对话速览</h2>
-                <p class="muted">实时捕获来自 RimTalk 的最新 5 条殖民者请求</p>
+            <!-- 右：硬件资源监控 + 实时走势 + 4 项核心 KPI -->
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h2>实时硬件与游戏预留监控</h2>
+                  <p class="muted" id="mon-gpu-name">检测显卡中...</p>
+                </div>
+                <button id="btn-refresh-hw" class="btn btn-ghost btn-sm" type="button">
+                  <svg class="ic"><use href="#i-refresh"/></svg>刷新
+                </button>
               </div>
-              <button class="btn btn-ghost btn-sm" data-jump="logs" type="button">查看全部记录</button>
+
+              <div class="meter-group">
+                <div class="meter-row">
+                  <span>GPU 显存占用 <small id="mon-gpu-temp" class="muted"></small></span>
+                  <strong class="mono" id="mon-vram-val">--</strong>
+                </div>
+                <div class="bar-track"><div class="bar-fill bar-vram" id="mon-vram-bar"></div></div>
+                <div class="meter-sub">
+                  <span id="mon-vram-free">留给环世界空闲显存：--</span>
+                  <span id="mon-cuda-chip" class="chip">--</span>
+                </div>
+              </div>
+
+              <div class="meter-group">
+                <div class="meter-row">
+                  <span>系统内存占用</span>
+                  <strong class="mono" id="mon-ram-val">--</strong>
+                </div>
+                <div class="bar-track"><div class="bar-fill bar-ram" id="mon-ram-bar"></div></div>
+                <div class="meter-sub">
+                  <span id="mon-ram-avail">当前可用内存：--</span>
+                  <span id="mon-arena-chip" class="chip">Arena：待机</span>
+                </div>
+              </div>
+
+              <div class="chart-wrap">
+                <div class="chart-top">
+                  <span>实时负载走势</span>
+                  <span class="legend"><i><b class="lg-v"></b>显存%</i><i><b class="lg-r"></b>内存%</i></span>
+                </div>
+                <svg class="sparkline" viewBox="0 0 400 84" preserveAspectRatio="none">
+                  <line x1="0" y1="28" x2="400" y2="28" class="grid-ln"/>
+                  <line x1="0" y1="56" x2="400" y2="56" class="grid-ln"/>
+                  <polyline id="line-ram" fill="none" stroke="var(--info)" stroke-width="1.8" points=""/>
+                  <polyline id="line-vram" fill="none" stroke="var(--accent)" stroke-width="2.2" points=""/>
+                </svg>
+              </div>
+
+              <div class="kpi-4">
+                <div><strong id="st-total">0</strong><span>累计对话</span></div>
+                <div><strong id="st-avg-ms">--</strong><span>平均耗时</span></div>
+                <div><strong id="st-ttft-ms">--</strong><span>首字延迟</span></div>
+                <div><strong id="st-rep-hits">0</strong><span>反重复重写</span></div>
+              </div>
             </div>
-            <div id="ov-recent-traces" class="mini-trace-list"></div>
           </div>
         </section>
 
-        <!-- ==================== Tab 2: 测试诊断 ==================== -->
+        <!-- ==================== 2. 安装模型与引擎（小白手把手向导） ==================== -->
+        <section id="tab-setup" class="tab-panel">
+          <!-- 步骤 1：推理引擎状态（默认已内置） -->
+          <div class="card">
+            <div class="step-head">
+              <span class="step-badge">第 1 步</span>
+              <div class="step-title-wrap">
+                <h2>推理引擎与运行环境</h2>
+                <p class="muted" id="setup-engine-desc">正在检查内置 CUDA 13 引擎...</p>
+              </div>
+              <span id="setup-engine-badge" class="badge badge-ok">已内置免安装</span>
+            </div>
+
+            <!-- 仅当驱动不支持 CUDA 13 或未检测到引擎时显示的替代安装步骤 -->
+            <div id="engine-fallback-guide" class="guide-box hidden">
+              <div class="guide-title">如何安装兼容你当前电脑的替代引擎：</div>
+              <ol id="engine-install-steps" class="step-ol"></ol>
+              <div class="btn-row">
+                <a id="setup-engine-link" href="#" target="_blank" class="btn btn-primary btn-sm">打开官方下载页</a>
+                <button id="btn-open-runtime" class="btn btn-ghost btn-sm" type="button"><svg class="ic"><use href="#i-folder"/></svg>打开 runtime 文件夹</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 步骤 2：下载或导入模型（含标准版 & 可选去审查版） -->
+          <div class="card">
+            <div class="step-head">
+              <span class="step-badge">第 2 步</span>
+              <div class="step-title-wrap">
+                <h2>获取本地大模型（按你电脑自动推荐）</h2>
+                <p class="muted">可自由选择「标准官方版」或「可选去审查版（角色扮演更放得开）」，支持国内镜像断点续传</p>
+              </div>
+              <select id="sel-mirror" class="select-input" aria-label="下载镜像源">
+                <option value="hf-mirror">HF-Mirror（国内高速）</option>
+                <option value="official">HuggingFace 官方</option>
+              </select>
+            </div>
+
+            <!-- 标准版 vs 可选去审查版 清晰二选一 -->
+            <div class="edition-tabs" role="tablist">
+              <button class="ed-btn active" data-edition="standard" type="button">标准官方版（稳妥推荐）</button>
+              <button class="ed-btn" data-edition="uncensored" type="button">可选去审查版（角色扮演放得开）</button>
+            </div>
+
+            <div class="two-col">
+              <!-- 左：唯一主推下载卡 -->
+              <div class="hero-model-box">
+                <div class="hm-top">
+                  <span id="rec-ed-badge" class="badge badge-ok">为本机主推</span>
+                  <span id="rec-size-txt" class="muted mono">-- GB</span>
+                </div>
+                <h3 id="rec-model-name">--</h3>
+                <p id="rec-model-desc" class="muted">--</p>
+                <div id="rec-model-tags" class="tag-row"></div>
+                <div class="btn-row">
+                  <button id="btn-download-rec" class="btn btn-primary" type="button">
+                    <svg class="ic"><use href="#i-download"/></svg>
+                    <span>一键下载推荐模型</span>
+                  </button>
+                  <a id="rec-direct-link" href="#" target="_blank" class="btn btn-ghost btn-sm">浏览器手动下载</a>
+                </div>
+              </div>
+
+              <!-- 右：已有模型怎么导入 + 本地模型切换 -->
+              <div class="import-box">
+                <div class="import-head">
+                  <strong>已经下载好 .gguf 模型？2 步导入：</strong>
+                  <button id="btn-open-models" class="btn btn-ghost btn-sm" type="button"><svg class="ic"><use href="#i-folder"/></svg>打开 models 文件夹</button>
+                </div>
+                <ol class="step-ol compact">
+                  <li>点击右上角「打开 models 文件夹」，把下载好的 <code>.gguf</code> 文件放进去；</li>
+                  <li>回到这里，在下方列表中点「选用」，然后去「总览监控」点启动即可。</li>
+                </ol>
+                <div id="local-models-list" class="local-list"></div>
+              </div>
+            </div>
+
+            <!-- 活动下载进度 -->
+            <div id="download-list" class="download-list hidden"></div>
+
+            <!-- 其他档位模型收纳到折叠面板，保持清爽 -->
+            <details class="fold-panel">
+              <summary>查看全部配置档位模型（4B 核显 / 8B 轻量 / 35B 标准与去审查）</summary>
+              <div id="all-models-list" class="local-list mt-10"></div>
+            </details>
+          </div>
+
+          <!-- 步骤 3：进游戏怎么填（3 步大白话） -->
+          <div class="card">
+            <div class="step-head">
+              <span class="step-badge">第 3 步</span>
+              <div class="step-title-wrap">
+                <h2>在《环世界》RimTalk 中接入</h2>
+                <p class="muted">只需填一次，以后每次玩游戏前打开本软件点“启动本地模型”即可</p>
+              </div>
+              <button class="btn btn-ghost btn-sm" data-jump="diagnostics" type="button">去测试是否通畅</button>
+            </div>
+            <ol class="step-ol">
+              <li>打开《环世界》→ 选项 → Mod 设置 → <strong>RimTalk</strong>，将 AI 服务商改为 <strong>OpenAI Compatible（自定义 OpenAI 兼容）</strong>；</li>
+              <li>Base URL 填 <code>http://127.0.0.1:8081/v1</code>，Model 填 <code>rimtalk-local</code>，API Key 随便填 <code>rimtalk</code>；</li>
+              <li>回到本软件「总览监控」点 <strong>启动本地模型</strong>，等右上角变成绿灯“已就绪”即可进存档体验殖民者聊天。</li>
+            </ol>
+          </div>
+        </section>
+
+        <!-- ==================== 3. 测试诊断 ==================== -->
         <section id="tab-diagnostics" class="tab-panel">
-          <div class="grid-2">
-            <!-- 左：一键 4 项全链路体检 -->
-            <div class="panel">
-              <div class="panel-head">
+          <div class="two-col">
+            <!-- 左：一键 4 项全面体检 -->
+            <div class="card">
+              <div class="card-head">
                 <div>
                   <h2>一键全链路体检</h2>
-                  <p class="muted">逐项检查显卡驱动、模型文件、引擎端口与中转连通性</p>
+                  <p class="muted">检查驱动、内置引擎、模型文件与端口是否全部就绪</p>
                 </div>
                 <button id="btn-run-check" class="btn btn-primary btn-sm" type="button">
-                  <svg class="ic"><use href="#i-flask"/></svg>
-                  <span>开始全面体检</span>
+                  <svg class="ic"><use href="#i-flask"/></svg>开始体检
                 </button>
               </div>
-              <div id="diag-summary" class="diag-summary muted">点击右上角按钮立即执行 4 项链路体检</div>
+              <div id="diag-summary" class="info-bar">点击右上角“开始体检”检查当前环境</div>
               <div id="diag-checklist" class="checklist"></div>
             </div>
 
-            <!-- 右：真实 RimTalk 端到端对话压测 -->
-            <div class="panel">
-              <div class="panel-head">
+            <!-- 右：真实模拟对话压测 -->
+            <div class="card">
+              <div class="card-head">
                 <div>
-                  <h2>RimTalk 模拟对话压测</h2>
-                  <p class="muted">真实经过「中转 → 本地引擎 → JSONL 兜底」全流程验证</p>
+                  <h2>模拟殖民者对话测试</h2>
+                  <p class="muted">真实走完「中转 → 本地模型 → JSONL 兜底」测耗时</p>
                 </div>
                 <button id="btn-self-test" class="btn btn-primary btn-sm" type="button">
-                  <svg class="ic"><use href="#i-play"/></svg>
-                  <span>发送测试对话</span>
+                  <svg class="ic"><use href="#i-play"/></svg>发送测试
                 </button>
               </div>
-              <div id="test-meta" class="diag-summary muted">请先确保本地引擎处于“已就绪”状态，再点击测试</div>
-              <div id="test-bubbles" class="bubble-box hidden"></div>
+              <div id="test-meta" class="info-bar">启动本地模型后点击“发送测试”验证实际聊天效果</div>
+              <div id="test-bubbles" class="bubble-list hidden"></div>
               <pre id="test-raw" class="code-box hidden"></pre>
             </div>
           </div>
 
-          <!-- 中转规则离线沙盒（不启动模型也能秒测） -->
-          <div class="panel">
-            <div class="panel-head">
-              <div>
-                <h2>RimTalk 中转规则离线沙盒</h2>
-                <p class="muted">无需启动大模型，直接验证 JSONL 格式修正、记忆流水账折叠与心情词条防出戏</p>
-              </div>
-              <div class="action-row">
-                <button class="btn btn-ghost btn-sm sb-preset active" data-sb="jsonl" type="button">样本1：坏格式 JSONL 修正</button>
-                <button class="btn btn-ghost btn-sm sb-preset" data-sb="memory" type="button">样本2：记忆流水账折叠</button>
-                <button class="btn btn-ghost btn-sm sb-preset" data-sb="mood" type="button">样本3：心情词条防出戏</button>
+          <!-- 离线规则沙盒（默认折叠，点开即可测试中转规则） -->
+          <details class="card fold-card">
+            <summary class="fold-summary">
+              <span><strong>进阶：RimTalk 中转规则离线沙盒</strong>（无需启动大模型，测试 JSONL 修正 / 流水账折叠 / 心情防出戏）</span>
+            </summary>
+            <div class="sandbox-body">
+              <div class="btn-row">
+                <button class="btn btn-ghost btn-sm sb-preset active" data-sb="jsonl" type="button">坏格式 JSONL 修正</button>
+                <button class="btn btn-ghost btn-sm sb-preset" data-sb="memory" type="button">记忆流水账折叠</button>
+                <button class="btn btn-ghost btn-sm sb-preset" data-sb="mood" type="button">心情词条防出戏</button>
                 <button id="btn-run-sandbox" class="btn btn-primary btn-sm" type="button">运行沙盒测试</button>
               </div>
-            </div>
-
-            <div class="grid-2">
-              <div>
-                <label class="field-lbl" for="sb-input">原始输入文本</label>
-                <textarea id="sb-input" class="textarea-input mono" rows="7"></textarea>
-              </div>
-              <div>
-                <label class="field-lbl" for="sb-output">中转处理后输出 <span id="sb-summary" class="chip">待运行</span></label>
-                <textarea id="sb-output" class="textarea-input mono" rows="7" readonly></textarea>
-              </div>
-            </div>
-          </div>
-
-          <!-- 常见故障速查 -->
-          <div class="panel">
-            <div class="panel-head">
-              <div>
-                <h2>常见报错排查速查</h2>
-                <p class="muted">遇到问题先对照以下 4 条，若仍无法解决请点右上角导出诊断包发给作者</p>
-              </div>
-              <button id="btn-export-diag-2" class="btn btn-ghost btn-sm" type="button">
-                <svg class="ic"><use href="#i-download"/></svg>
-                <span>导出完整诊断报告 (.txt)</span>
-              </button>
-            </div>
-            <div class="faq-grid">
-              <div class="faq-item">
-                <strong>游戏内提示连接失败 / 502</strong>
-                <p>确认“本地引擎”已显示绿灯就绪，且 RimTalk 填的是 <code>http://127.0.0.1:8081/v1</code>（别漏 <code>/v1</code>）。</p>
-              </div>
-              <div class="faq-item">
-                <strong>提示 CUDA 版本不支持</strong>
-                <p>内嵌引擎默认使用 CUDA 13，请更新 NVIDIA 显卡驱动，或在“引擎与模型”页切换 CUDA 12 / Vulkan 引擎。</p>
-              </div>
-              <div class="faq-item">
-                <strong>进游戏后回复慢（超过 10 秒）</strong>
-                <p>检查总览页“可用内存”是否低于 19.2 GB；关掉多余浏览器标签后重启引擎可自动进入零读盘 Expert Arena。</p>
-              </div>
-              <div class="faq-item">
-                <strong>殖民者偶尔变成复读机</strong>
-                <p>在“RimTalk 调优”页确认已开启“智能反重复”与“话题火花池”，必要时可一键清空反重复记忆库。</p>
+              <div class="two-col">
+                <div>
+                  <label class="field-lbl" for="sb-input">原始输入</label>
+                  <textarea id="sb-input" class="textarea-input mono" rows="6"></textarea>
+                </div>
+                <div>
+                  <label class="field-lbl" for="sb-output">中转输出 <span id="sb-summary" class="chip">待运行</span></label>
+                  <textarea id="sb-output" class="textarea-input mono" rows="6" readonly></textarea>
+                </div>
               </div>
             </div>
-          </div>
+          </details>
         </section>
 
-        <!-- ==================== Tab 3: 引擎与模型 ==================== -->
-        <section id="tab-catalog" class="tab-panel">
-          <div class="panel">
-            <div class="panel-head">
-              <div>
-                <h2>按本机配置唯一推荐组合</h2>
-                <p class="muted">默认内嵌 CUDA 13 引擎；无独显或老驱动会自动切换推荐</p>
-              </div>
-              <div class="action-row">
-                <select id="sel-mirror" class="select-input" aria-label="选择下载镜像源">
-                  <option value="hf-mirror">HF-Mirror（国内高速推荐）</option>
-                  <option value="official">HuggingFace 官方源</option>
-                </select>
-                <button id="btn-open-models-dir" class="btn btn-ghost btn-sm" type="button"><svg class="ic"><use href="#i-folder"/></svg>models 目录</button>
-                <button id="btn-open-runtime-dir" class="btn btn-ghost btn-sm" type="button"><svg class="ic"><use href="#i-folder"/></svg>runtime 目录</button>
-              </div>
-            </div>
-
-            <div class="grid-2">
-              <div class="rec-card">
-                <span class="rec-k">主推推理引擎</span>
-                <h3 id="rec-engine-name">--</h3>
-                <p id="rec-engine-desc" class="muted">--</p>
-                <div class="rec-foot">
-                  <span id="rec-engine-status" class="badge badge-off">检测中</span>
-                  <a id="rec-engine-link" href="#" target="_blank" class="link-text">官方发布页</a>
-                </div>
-              </div>
-
-              <div class="rec-card rec-card-accent">
-                <span class="rec-k rec-k-accent">主推量化模型</span>
-                <h3 id="rec-model-name">--</h3>
-                <p id="rec-model-desc" class="muted">--</p>
-                <div id="rec-model-tags" class="tag-row"></div>
-                <div class="rec-foot">
-                  <button id="btn-download-rec" class="btn btn-primary btn-sm" type="button">一键下载推荐模型</button>
-                  <span id="rec-model-status" class="muted"></span>
-                </div>
-              </div>
-            </div>
-
-            <div id="download-list" class="download-list hidden"></div>
+        <!-- ==================== 4. 高级与日志（小白无需操心） ==================== -->
+        <section id="tab-advanced" class="tab-panel">
+          <div class="subtabs">
+            <button class="sub-btn active" data-sub="tuning" type="button">RimTalk 增强开关</button>
+            <button class="sub-btn" data-sub="sparks" type="button">话题火花与反重复库</button>
+            <button class="sub-btn" data-sub="logs" type="button">实时对话流与日志</button>
           </div>
 
-          <div class="grid-2">
-            <div class="panel">
-              <div class="panel-head">
-                <div>
-                  <h2>本地已就绪模型 / 预设</h2>
-                  <p class="muted">点击“选用”即可切换，回到总览页直接启动</p>
-                </div>
-              </div>
-              <div id="local-models-list" class="item-list"></div>
-            </div>
-
-            <div class="panel">
-              <div class="panel-head">
-                <div>
-                  <h2>全档位模型目录</h2>
-                  <p class="muted">支持断点续传，自动保存到 models/ 目录</p>
-                </div>
-              </div>
-              <div id="all-models-list" class="item-list"></div>
-            </div>
-          </div>
-        </section>
-
-        <!-- ==================== Tab 4: RimTalk 调优 ==================== -->
-        <section id="tab-tuning" class="tab-panel">
-          <div class="grid-2">
-            <div class="panel">
-              <div class="panel-head">
+          <!-- 子页 1：开关与参数 -->
+          <div id="sub-tuning" class="sub-panel active">
+            <div class="card">
+              <div class="card-head">
                 <div>
                   <h2>RimTalk 专属增强开关</h2>
-                  <p class="muted">保存后立即热生效，无需重启模型或游戏</p>
+                  <p class="muted">默认已调至最佳状态；修改后点击保存立即热生效</p>
                 </div>
                 <button id="btn-save-tuning" class="btn btn-primary btn-sm" type="button">保存更改</button>
               </div>
 
-              <div class="switch-list">
+              <div class="switch-grid">
                 <label class="switch-row">
-                  <div><div class="sw-t">随机话题火花池</div><div class="sw-d">非紧急日常闲聊随机注入边缘世界梗，袭击/战斗时自动避让</div></div>
+                  <div><strong>随机话题火花池</strong><p class="muted">闲聊时随机注入边缘世界梗，袭击/战斗自动避让</p></div>
                   <input type="checkbox" id="sw-topic-spark" />
                 </label>
                 <label class="switch-row">
-                  <div><div class="sw-t">智能反重复引擎</div><div class="sw-d">剥离口癖后查重，撞车自动追发禁用清单重写一次</div></div>
+                  <div><strong>智能反重复引擎</strong><p class="muted">检测复读台词与高频开场白，撞车自动重写</p></div>
                   <input type="checkbox" id="sw-anti-rep" />
                 </label>
                 <label class="switch-row">
-                  <div><div class="sw-t">严格单行 JSONL 兜底</div><div class="sw-d">多行缩进 JSON / 名字:台词 自动转为 RimTalk 标准单行 JSONL</div></div>
+                  <div><strong>严格单行 JSONL 兜底</strong><p class="muted">自动修正多行缩进 JSON 与 名字:台词</p></div>
                   <input type="checkbox" id="sw-compact-jsonl" />
                 </label>
                 <label class="switch-row">
-                  <div><div class="sw-t">ExpandMemory 流水账折叠</div><div class="sw-d">合并重复搬运/清扫/烹饪，完整保留战斗与社交事件</div></div>
+                  <div><strong>ExpandMemory 流水账折叠</strong><p class="muted">合并重复搬运/清扫记录，保留战斗与社交事件</p></div>
                   <input type="checkbox" id="sw-compress-mem" />
                 </label>
                 <label class="switch-row">
-                  <div><div class="sw-t">心情词条防出戏修正</div><div class="sw-d">仅修改 Memory: 行，柔化原版生硬直译</div></div>
+                  <div><strong>心情词条防出戏</strong><p class="muted">柔化“印象深刻的餐厅”等生硬直译</p></div>
                   <input type="checkbox" id="sw-mood-fix" />
                 </label>
               </div>
 
-              <div class="form-grid">
+              <div class="form-4">
                 <div class="form-field">
                   <label for="in-effort">思考档位</label>
                   <select id="in-effort" class="select-input">
-                    <option value="none">关闭思考（推荐，速度最快）</option>
+                    <option value="none">关闭思考（推荐，最快）</option>
                     <option value="low">轻度思考 (low)</option>
                     <option value="medium">中度思考 (medium)</option>
                   </select>
                 </div>
                 <div class="form-field">
-                  <label for="in-temp">对话温度 (Temperature)</label>
+                  <label for="in-temp">对话温度</label>
                   <input type="number" id="in-temp" step="0.05" min="0" max="1.5" class="text-input" />
                 </div>
                 <div class="form-field">
-                  <label for="in-penalty">存在惩罚 (Presence Penalty)</label>
+                  <label for="in-penalty">存在惩罚</label>
                   <input type="number" id="in-penalty" step="0.02" min="0" max="1.5" class="text-input" />
                 </div>
                 <div class="form-field">
-                  <label for="in-model-alias">对外模型别名</label>
+                  <label for="in-model-alias">对外模型名</label>
                   <input type="text" id="in-model-alias" class="text-input" />
                 </div>
               </div>
             </div>
-
-            <div class="panel">
-              <div class="panel-head">
-                <div>
-                  <h2>反重复记忆库 (<span id="rep-mem-count">0</span>)</h2>
-                  <p class="muted">记录最近说过的殖民者台词，防止重复复读</p>
-                </div>
-                <button id="btn-clear-rep" class="btn btn-ghost btn-sm" type="button">
-                  <svg class="ic"><use href="#i-trash"/></svg>清空
-                </button>
-              </div>
-              <div id="rep-mem-list" class="scroll-list"></div>
-
-              <div class="divider"></div>
-              <div class="panel-head">
-                <div>
-                  <h2>话题火花池（每行一条）</h2>
-                  <p class="muted">可自由增删自家殖民地的专属话题</p>
-                </div>
-              </div>
-              <textarea id="txt-sparks" class="textarea-input" rows="7"></textarea>
-            </div>
-          </div>
-        </section>
-
-        <!-- ==================== Tab 5: 对话流与日志 ==================== -->
-        <section id="tab-logs" class="tab-panel">
-          <div class="panel">
-            <div class="panel-head">
-              <div>
-                <h2>实时 RimTalk 对话遥测流</h2>
-                <p class="muted">支持按角色名、类型或台词关键字筛选</p>
-              </div>
-              <input type="text" id="trace-search" class="text-input search-input" placeholder="筛选角色名 / 台词关键字..." />
-            </div>
-            <div id="traces-list" class="trace-list"></div>
           </div>
 
-          <div class="grid-2">
-            <div class="panel">
-              <div class="panel-head"><h2>本地引擎日志</h2></div>
-              <pre id="engine-log-view" class="log-console"></pre>
+          <!-- 子页 2：话题火花与反重复库 -->
+          <div id="sub-sparks" class="sub-panel">
+            <div class="two-col">
+              <div class="card">
+                <div class="card-head">
+                  <div><h2>反重复近期台词库 (<span id="rep-mem-count">0</span>)</h2><p class="muted">防止殖民者反复说车轱辘话</p></div>
+                  <button id="btn-clear-rep" class="btn btn-ghost btn-sm" type="button"><svg class="ic"><use href="#i-trash"/></svg>清空</button>
+                </div>
+                <div id="rep-mem-list" class="scroll-list"></div>
+              </div>
+
+              <div class="card">
+                <div class="card-head">
+                  <div><h2>话题火花池（每行一条）</h2><p class="muted">编辑完点右上角保存即可热更新</p></div>
+                  <button id="btn-save-sparks" class="btn btn-primary btn-sm" type="button">保存火花</button>
+                </div>
+                <textarea id="txt-sparks" class="textarea-input" rows="10"></textarea>
+              </div>
             </div>
-            <div class="panel">
-              <div class="panel-head"><h2>RimTalk 中转日志</h2></div>
-              <pre id="proxy-log-view" class="log-console"></pre>
+          </div>
+
+          <!-- 子页 3：对话流与日志 -->
+          <div id="sub-logs" class="sub-panel">
+            <div class="card">
+              <div class="card-head">
+                <div><h2>实时 RimTalk 对话遥测流</h2><p class="muted">最近 30 条殖民者对话记录</p></div>
+                <input type="text" id="trace-search" class="text-input search-input" placeholder="搜索角色名 / 台词..." />
+              </div>
+              <div id="traces-list" class="trace-list"></div>
+            </div>
+
+            <div class="two-col">
+              <div class="card">
+                <div class="card-head"><h2>本地引擎日志</h2></div>
+                <pre id="engine-log-view" class="log-console"></pre>
+              </div>
+              <div class="card">
+                <div class="card-head"><h2>RimTalk 中转日志</h2></div>
+                <pre id="proxy-log-view" class="log-console"></pre>
+              </div>
             </div>
           </div>
         </section>
