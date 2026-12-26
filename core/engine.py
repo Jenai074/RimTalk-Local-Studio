@@ -109,6 +109,41 @@ class EngineManager:
                 "last_error": self._last_error,
             }
 
+    def _pick_best_vulkan_device(self, exe_path: str) -> str:
+        """探测 llama-server 可用 Vulkan 设备，优先选中独立显卡（避开双显卡本的核显 Vulkan0）。"""
+        try:
+            out = subprocess.check_output(
+                [exe_path, "--list-devices"],
+                stderr=subprocess.STDOUT,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                timeout=3.5,
+                creationflags=CREATE_NO_WINDOW if os.name == "nt" else 0,
+            )
+            cands = []
+            for ln in out.splitlines():
+                m = re.search(r"(Vulkan\d+):\s*(.+?)\s*\((\d+)\s*MiB", ln)
+                if not m:
+                    continue
+                dev_id, name, tot = m.group(1), m.group(2).strip(), int(m.group(3))
+                low = name.lower()
+                is_igpu = any(k in low for k in ("uhd graphics", "iris", "radeon(tm) graphics", "vega", "780m", "680m", "890m"))
+                score = 0 if is_igpu else 10
+                if "nvidia" in low or "rtx" in low or "gtx" in low:
+                    score += 6
+                elif "rx " in low or "arc" in low:
+                    score += 5
+                cands.append((score, tot, dev_id, name))
+            if not cands:
+                return ""
+            cands.sort(key=lambda x: (x[0], x[1]), reverse=True)
+            chosen = cands[0]
+            self._append_log(f"自动选定加速显卡：{chosen[2]} ({chosen[3]})")
+            return chosen[2]
+        except Exception:
+            return ""
+
     def _resolve_target_model(self, cfg: dict) -> dict:
         local_models = scan_local_models()
         sel = cfg.get("selected_model") or ""
@@ -236,6 +271,11 @@ class EngineManager:
             name_low = str(target.get("name") or "").lower()
             is_moe = any(k in name_low for k in ("35b-a3b", "a2.5b", "moe"))
             extra_flags = ["-fa", "on", "-ctk", "q8_0", "-ctv", "q8_0"]
+
+            # 双显卡笔记本（如 Intel 核显 Vulkan0 + RTX 独显 Vulkan1）自动锁定独显，避免模型误跑在核显上
+            vk_dev = self._pick_best_vulkan_device(llama["exe"])
+            if vk_dev:
+                extra_flags.extend(["--device", vk_dev])
 
             if not hw["gpu"].get("available"):
                 ngl = "0"

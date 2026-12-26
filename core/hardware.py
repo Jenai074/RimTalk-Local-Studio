@@ -122,10 +122,14 @@ def get_gpu_info() -> dict:
             "cuda12_ready": cuda_major >= 12,
         }
     except Exception:
+        # 非 N 卡（AMD 独显 / Intel Arc / 核显）自动通过内置 llama-server --list-devices 识别真实 Vulkan 设备
+        vk = _detect_vulkan_gpu_fallback()
+        if vk:
+            return vk
         return {
             "available": False,
             "vendor": "unknown",
-            "name": "未检测到 NVIDIA 独立显卡",
+            "name": "未检测到独立显卡（使用通用模式）",
             "used_mib": 0,
             "total_mib": 0,
             "free_mib": 0,
@@ -140,6 +144,64 @@ def get_gpu_info() -> dict:
             "cuda13_ready": False,
             "cuda12_ready": False,
         }
+
+
+def _detect_vulkan_gpu_fallback() -> dict:
+    """当 nvidia-smi 不可用时，调用内置 llama-server --list-devices 识别 AMD/Intel 显卡与显存。"""
+    from pathlib import Path
+    exe = Path(__file__).resolve().parent.parent / "runtime" / "llama-vulkan" / "llama-server.exe"
+    if not exe.is_file():
+        return {}
+    try:
+        out = subprocess.check_output(
+            [str(exe), "--list-devices"],
+            stderr=subprocess.STDOUT,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=4.0,
+            creationflags=CREATE_NO_WINDOW if os.name == "nt" else 0,
+        )
+        # 优先挑独立显卡（AMD Radeon RX / NVIDIA / Intel Arc），避开核显
+        devs = []
+        for ln in out.splitlines():
+            m = re.search(r"(Vulkan\d+):\s*(.+?)\s*\((\d+)\s*MiB,\s*(\d+)\s*MiB\s*free\)", ln)
+            if not m:
+                continue
+            dev_id, name, tot, free = m.group(1), m.group(2).strip(), int(m.group(3)), int(m.group(4))
+            low = name.lower()
+            is_igpu = any(k in low for k in ("uhd graphics", "iris", "radeon(tm) graphics", "vega", "780m", "680m", "890m"))
+            score = 0 if is_igpu else 10
+            if "nvidia" in low or "rx " in low or "arc" in low:
+                score += 5
+            devs.append((score, tot, dev_id, name, free, is_igpu))
+        if not devs:
+            return {}
+        devs.sort(key=lambda x: (x[0], x[1]), reverse=True)
+        _, tot, _, name, free, is_igpu = devs[0]
+        used = max(0, tot - free)
+        low = name.lower()
+        vendor = "amd" if ("amd" in low or "radeon" in low) else ("intel" if "intel" in low else "vulkan")
+        return {
+            "available": not is_igpu,
+            "vendor": vendor,
+            "name": name + ("（核显）" if is_igpu else "（Vulkan）"),
+            "used_mib": used,
+            "total_mib": tot,
+            "free_mib": free,
+            "total_gib": round(tot / 1024.0, 1),
+            "free_gib": round(free / 1024.0, 1),
+            "percent": int(round(used * 100.0 / max(1, tot))),
+            "util_pct": 0,
+            "temp_c": 0,
+            "driver_version": "Vulkan",
+            "cuda_version": "Vulkan",
+            "cuda_major": 0,
+            "cuda13_ready": False,
+            "cuda12_ready": False,
+        }
+    except Exception:
+        return {}
 
 
 def classify_tier(gpu: dict, ram: dict) -> dict:
@@ -197,7 +259,7 @@ def classify_tier(gpu: dict, ram: dict) -> dict:
         ram_keep_gib = 8
         context_len = 8192
 
-    if gpu.get("available") and not gpu.get("cuda13_ready"):
+    if gpu.get("available") and gpu.get("vendor") == "nvidia" and not gpu.get("cuda13_ready"):
         if gpu.get("cuda12_ready"):
             warnings.append(
                 f"当前显卡驱动最高支持 CUDA {gpu.get('cuda_version')}（低于内置的 CUDA 13）。建议更新 NVIDIA 驱动，或在“引擎与模型”页一键下载 CUDA 12 兼容引擎。"
