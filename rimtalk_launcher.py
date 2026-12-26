@@ -111,30 +111,22 @@ class RimTalkStudioApp:
         cfg = st["config"]
         checks = []
 
-        # 1. 硬件与 CUDA 驱动检查
-        if gpu["available"] and gpu["cuda13_ready"]:
+        # 1. 硬件与显卡加速检查
+        if gpu["available"]:
             checks.append({
                 "id": "hardware",
-                "title": "显卡与 CUDA 13 驱动兼容性",
+                "title": "显卡与硬件加速环境",
                 "status": "ok",
-                "detail": f"{gpu['name']} · 驱动 {gpu['driver_version']} · 支持 CUDA {gpu['cuda_version']} · 显存空闲 {gpu['free_mib']} MiB · 内存可用 {ram['avail_gib']} GB",
+                "detail": f"{gpu['name']} · 显存空闲 {gpu['free_mib']} MiB / {gpu['total_mib']} MiB · 内存可用 {ram['avail_gib']} GB",
                 "fix_hint": "",
-            })
-        elif gpu["available"]:
-            checks.append({
-                "id": "hardware",
-                "title": "显卡与 CUDA 13 驱动兼容性",
-                "status": "warn",
-                "detail": f"{gpu['name']} · 当前驱动支持 CUDA {gpu['cuda_version'] or '未知'}（低于内置 CUDA 13）",
-                "fix_hint": "请升级 NVIDIA 驱动至支持 CUDA 13 的版本，或在“引擎与模型”页切换 CUDA 12 / Vulkan 引擎。",
             })
         else:
             checks.append({
                 "id": "hardware",
-                "title": "显卡与 CUDA 13 驱动兼容性",
+                "title": "显卡与硬件加速环境",
                 "status": "warn",
-                "detail": f"未检测到 NVIDIA 独立显卡 · 系统内存可用 {ram['avail_gib']} / {ram['total_gib']} GB",
-                "fix_hint": "无独显机器建议使用 4B 轻量模型 + Vulkan/CPU 引擎。",
+                "detail": f"未检测到独立显卡 · 系统内存可用 {ram['avail_gib']} / {ram['total_gib']} GB",
+                "fix_hint": "核显或无独显机器建议使用 Nanbeige4.3-3B 轻量模型 + 内置 Vulkan/CPU 引擎。",
             })
 
         # 2. 引擎与本地模型文件检查
@@ -422,6 +414,10 @@ def _make_ui_handler(app: RimTalkStudioApp):
                 model_id = str(body.get("model_id") or "")
                 mirror = app.cfg_mgr.get().get("download_mirror", "hf-mirror")
                 ok, msg = app.downloads.start_model_download(model_id, mirror=mirror)
+                return self._send_json({"ok": ok, "message": msg, "downloads": app.downloads.status()})
+
+            if path == "/api/download/engine":
+                ok, msg = app.downloads.start_engine_download()
                 return self._send_json({"ok": ok, "message": msg, "downloads": app.downloads.status()})
 
             if path == "/api/download/cancel":

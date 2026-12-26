@@ -7,12 +7,15 @@ catalog.py —— 经过实测验证的引擎与模型推荐目录（标准版 +
 支持单文件与多文件分片（如 00001/00002）自动连续断点续传下载。
 """
 
+import io
+import json
 import os
 import re
 import shutil
 import threading
 import time
 import urllib.request
+import zipfile
 from pathlib import Path
 
 from .config import MODELS_DIR, RUNTIME_DIR
@@ -506,3 +509,100 @@ class DownloadManager:
                 ti["state"] = "error"
                 ti["speed_mb_s"] = 0.0
                 ti["message"] = f"下载中断：{exc}（支持断点续传，可点击重试）"
+
+    def start_engine_download(self) -> tuple:
+        """当用户误下纯源码导致缺少内置引擎时，一键自动下载并解压全显卡通用 llama.cpp Vulkan 引擎（约 30MB）。"""
+        task_id = "engine-llama-vulkan"
+        dst = RUNTIME_DIR / "llama-vulkan"
+        if (dst / "llama-server.exe").is_file():
+            return True, "通用引擎已存在，无需重复下载"
+
+        with self._lock:
+            cur = self._tasks.get(task_id)
+            if cur and cur.get("state") == "downloading":
+                return True, "引擎正在下载中"
+            self._tasks[task_id] = {
+                "id": task_id,
+                "name": "llama.cpp 全显卡通用引擎 (Vulkan)",
+                "filename": "llama-server.exe",
+                "url": "https://github.com/ggml-org/llama.cpp/releases",
+                "state": "downloading",
+                "downloaded_bytes": 0,
+                "total_bytes": 30 * 1024 * 1024,
+                "speed_mb_s": 0.0,
+                "percent": 5.0,
+                "message": "正在查询最新 llama.cpp 发布版本...",
+            }
+
+        threading.Thread(target=self._engine_worker, args=(task_id, dst), daemon=True).start()
+        return True, "已开始后台自动下载并安装通用引擎（约 30MB）"
+
+    def _engine_worker(self, task_id: str, dst: Path):
+        try:
+            req = urllib.request.Request(
+                "https://api.github.com/repos/ggml-org/llama.cpp/releases?per_page=10",
+                headers={"User-Agent": "RimTalk-Local-Studio/1.0"},
+            )
+            with urllib.request.urlopen(req, timeout=15) as resp:
+                rels = json.loads(resp.read().decode("utf-8"))
+            url = ""
+            total_est = 30 * 1024 * 1024
+            for rel in rels:
+                for a in rel.get("assets") or []:
+                    if str(a.get("name") or "").endswith("bin-win-vulkan-x64.zip"):
+                        url = a["browser_download_url"]
+                        total_est = int(a.get("size") or total_est)
+                        break
+                if url:
+                    break
+            if not url:
+                raise RuntimeError("未找到 Windows Vulkan 发布包")
+
+            buf = io.BytesIO()
+            req2 = urllib.request.Request(url, headers={"User-Agent": "RimTalk-Local-Studio/1.0"})
+            with urllib.request.urlopen(req2, timeout=120) as resp:
+                cl = resp.headers.get("Content-Length")
+                total = int(cl) if (cl and cl.isdigit()) else total_est
+                done = 0
+                t_last = time.perf_counter()
+                b_last = 0
+                while True:
+                    chunk = resp.read(128 * 1024)
+                    if not chunk:
+                        break
+                    buf.write(chunk)
+                    done += len(chunk)
+                    now = time.perf_counter()
+                    if now - t_last >= 0.3:
+                        spd = (done - b_last) / max(0.01, now - t_last) / (1024 * 1024)
+                        with self._lock:
+                            ti = self._tasks[task_id]
+                            ti["downloaded_bytes"] = done
+                            ti["total_bytes"] = total
+                            ti["speed_mb_s"] = round(spd, 1)
+                            ti["percent"] = round(min(95.0, done * 95.0 / max(1, total)), 1)
+                            ti["message"] = f"下载引擎 {done / (1024*1024):.1f} / {total / (1024*1024):.1f} MB"
+                        t_last = now
+                        b_last = done
+
+            with self._lock:
+                self._tasks[task_id]["message"] = "正在解压安装引擎..."
+                self._tasks[task_id]["percent"] = 98.0
+
+            dst.mkdir(parents=True, exist_ok=True)
+            buf.seek(0)
+            with zipfile.ZipFile(buf) as zf:
+                zf.extractall(dst)
+
+            with self._lock:
+                ti = self._tasks[task_id]
+                ti["state"] = "done"
+                ti["percent"] = 100.0
+                ti["speed_mb_s"] = 0.0
+                ti["message"] = "通用引擎安装完成，已就绪！"
+        except Exception as exc:
+            with self._lock:
+                ti = self._tasks[task_id]
+                ti["state"] = "error"
+                ti["speed_mb_s"] = 0.0
+                ti["message"] = f"引擎下载失败：{exc}（请检查网络或从 Releases 下载完整绿色包）"

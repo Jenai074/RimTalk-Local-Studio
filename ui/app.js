@@ -236,15 +236,18 @@ function renderState(st) {
   $("st-ttft-ms").textContent = ps.avg_ttft_ms ? `${(ps.avg_ttft_ms / 1000).toFixed(2)}s` : "--";
   $("st-rep-hits").textContent = ps.anti_rep_hits || 0;
 
-  // 安装向导：步骤 1 引擎状态
+  // 安装向导：步骤 1 引擎状态（只要任一内置引擎已就绪，就不再误弹缺少引擎引导）
   const engInstalled = !!cat.engine.installed;
-  $("setup-engine-badge").textContent = engInstalled ? (cat.engine.embedded ? "已内置免安装" : "本机已就绪") : "需安装替代引擎";
+  $("setup-engine-badge").textContent = engInstalled ? (cat.engine.embedded ? "已内置免安装" : "本机已就绪") : "未检测到引擎";
   $("setup-engine-badge").className = "badge " + (engInstalled ? "badge-ok" : "badge-warn");
   $("setup-engine-desc").textContent = `${cat.engine.name} — ${cat.engine.status_text}`;
-  const showFallback = !engInstalled || (gpu.available && !gpu.cuda13_ready);
+  const showFallback = !engInstalled;
   $("engine-fallback-guide").classList.toggle("hidden", !showFallback);
   if (showFallback) {
-    $("engine-install-steps").innerHTML = (cat.engine.install_steps || []).map(s => `<li>${esc(s)}</li>`).join("");
+    $("engine-install-steps").innerHTML = [
+      "点击下方「一键自动下载通用引擎（约 30MB）」，软件会自动下载并解压到 runtime/llama-vulkan/ 目录。",
+      "或直接从 GitHub Releases 页面下载包含完整运行环境的绿色整合包（约 1.15 GB）。",
+    ].map(s => `<li>${esc(s)}</li>`).join("");
     $("setup-engine-link").href = cat.engine.download_url;
   }
 
@@ -393,6 +396,11 @@ $("btn-export-diag").addEventListener("click", () => { window.location.href = "/
 $("btn-open-models").addEventListener("click", () => apiPost("/api/open_dir", { kind: "models" }));
 $("btn-open-runtime").addEventListener("click", () => apiPost("/api/open_dir", { kind: "runtime" }));
 $("btn-download-rec").addEventListener("click", () => { const id = $("btn-download-rec").dataset.modelId; if (id) window.startDownload(id); });
+$("btn-download-engine").addEventListener("click", async () => {
+  const r = await apiPost("/api/download/engine");
+  toast(r.message || "正在下载通用引擎...");
+  pollStatus();
+});
 $("sel-mirror").addEventListener("change", async () => { await apiPost("/api/config", { download_mirror: $("sel-mirror").value }); toast("已切换下载镜像"); pollStatus(); });
 $("btn-save-tuning").addEventListener("click", saveTuning);
 $("btn-save-sparks").addEventListener("click", saveTuning);

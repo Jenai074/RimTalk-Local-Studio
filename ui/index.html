@@ -229,12 +229,15 @@
               <span id="setup-engine-badge" class="badge badge-ok">已内置免安装</span>
             </div>
 
-            <!-- 仅当驱动不支持 CUDA 13 或未检测到引擎时显示的替代安装步骤 -->
+            <!-- 仅当未检测到任何内置引擎时显示的一键补齐引导 -->
             <div id="engine-fallback-guide" class="guide-box hidden">
-              <div class="guide-title">如何安装兼容你当前电脑的替代引擎：</div>
+              <div class="guide-title">未检测到内置引擎（如果你下载的是纯源码包，可直接一键补齐引擎）：</div>
               <ol id="engine-install-steps" class="step-ol"></ol>
               <div class="btn-row">
-                <a id="setup-engine-link" href="#" target="_blank" class="btn btn-primary btn-sm">打开官方下载页</a>
+                <button id="btn-download-engine" class="btn btn-primary btn-sm" type="button">
+                  <svg class="ic"><use href="#i-download"/></svg>一键自动下载通用引擎（约 30MB）
+                </button>
+                <a id="setup-engine-link" href="#" target="_blank" class="btn btn-ghost btn-sm">打开官方发布页</a>
                 <button id="btn-open-runtime" class="btn btn-ghost btn-sm" type="button"><svg class="ic"><use href="#i-folder"/></svg>打开 runtime 文件夹</button>
               </div>
             </div>
