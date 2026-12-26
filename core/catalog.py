@@ -84,17 +84,17 @@ MODEL_CATALOG = [
         "size_gb": 26.76,
         "vram_min_gb": 8,
         "ram_min_gb": 32,
-        "filename": "Qwen4-35B-A3B-UD-IQ3_XXS-00001-of-00002.gguf",
+        "filename": "Qwen4-35B-A3B-RP-UD-IQ3_XXS-00001-of-00002.gguf",
         "hf_repo": "huihui-ai/Huihui-Qwen4-35B-A3B-abliterated-GGUF",
         "files": [
             {
                 "remote": "unsloth/UD-IQ3_XXS/Qwen4-35B-A3B-UD-IQ3_XXS-00001-of-00002.gguf",
-                "local": "Qwen4-35B-A3B-UD-IQ3_XXS-00001-of-00002.gguf",
+                "local": "Qwen4-35B-A3B-RP-UD-IQ3_XXS-00001-of-00002.gguf",
                 "size_gb": 16.03,
             },
             {
                 "remote": "unsloth/UD-IQ3_XXS/Qwen4-35B-A3B-UD-IQ3_XXS-00002-of-00002.gguf",
-                "local": "Qwen4-35B-A3B-UD-IQ3_XXS-00002-of-00002.gguf",
+                "local": "Qwen4-35B-A3B-RP-UD-IQ3_XXS-00002-of-00002.gguf",
                 "size_gb": 10.73,
             },
         ],

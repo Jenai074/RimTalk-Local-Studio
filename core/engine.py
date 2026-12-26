@@ -164,7 +164,7 @@ class EngineManager:
 
         target = self._resolve_target_model(cfg)
         if not target:
-            msg = "未找到可用模型！请先在“引擎与模型”页一键下载推荐模型，或将 .gguf 放入 models/ 文件夹。"
+            msg = "未找到可用模型！请先在“安装模型与引擎”页一键下载推荐模型，或将 .gguf 放入 models/ 文件夹。"
             with self._lock:
                 self._state = "error"
                 self._message = msg
@@ -230,13 +230,20 @@ class EngineManager:
                 return False, msg
 
             ctx_len = str(min(16384, int(rec.get("context_len", 16384))))
-            # 按硬件显存档位自动控制 GPU offload 层数，避免低显存机型爆显存（留 3G 给环世界）
+            # 按硬件显存档位自动控制 GPU offload 与 MoE 专家卸载，严格保留 3G 显存给环世界
             vram_gb = hw["gpu"].get("total_gib", 0.0) if hw["gpu"].get("available") else 0.0
             size_gb = float(target.get("size_gb") or 0.0)
+            name_low = str(target.get("name") or "").lower()
+            is_moe = any(k in name_low for k in ("35b-a3b", "a2.5b", "moe"))
+            extra_flags = ["-fa", "on", "-ctk", "q8_0", "-ctv", "q8_0"]
+
             if not hw["gpu"].get("available"):
                 ngl = "0"
+            elif is_moe and size_gb > max(1.0, vram_gb - 3.0):
+                # MoE 大模型超出留 3G 后的可用显存时，稠密层与 KV 进显存、MoE 专家走内存，防爆显存且提速
+                ngl = "99"
+                extra_flags.append("--cpu-moe")
             elif size_gb > 0 and (vram_gb - 3.0) < size_gb:
-                # 大模型超出留 3G 后的可用显存时自动只上部分层，其余走内存
                 ratio = max(0.15, min(0.85, (vram_gb - 3.0) / max(1.0, size_gb)))
                 ngl = str(max(8, int(round(36 * ratio))))
             else:
@@ -248,6 +255,7 @@ class EngineManager:
                 "--port", str(port),
                 "-c", ctx_len,
                 "-ngl", ngl,
+                *extra_flags,
                 "--alias", cfg.get("default_model_alias") or "rimtalk-local",
             ]
             cwd = str(Path(llama["exe"]).parent)
